@@ -163,7 +163,14 @@ In-app notification screen + push when installed.
   never caches Supabase/B2/Jitsi. Bump the cache name if caching rules change.
 - Install banner `src/components/InstallBanner.jsx` (beforeinstallprompt captured in main.jsx; iOS shows
   Add to Home Screen steps). Routes are React.lazy except the core tabs.
-- Hosting: Cloudflare Pages from a PRIVATE GitHub repo; build `npm run build`, output `dist`, env vars
-  VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY. SPA fallback = Pages default (no 404.html). `public/_headers`
-  sets caching + security headers (Permissions-Policy delegates camera/mic to https://8x8.vc for calls).
+- Hosting: **Cloudflare Workers (static assets)**, not Pages (the owner's dashboard created a Worker; we
+  kept it). LIVE: https://friendspace.kaziyeafi67.workers.dev. PRIVATE GitHub repo Miceberrg/friendspace
+  (remote `origin`, branch main) auto-deploys on push. `wrangler.jsonc`: assets dir `./dist`,
+  not_found_handling single-page-application. Worker build settings: `npm run build` + `npx wrangler deploy`,
+  build variables VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY. `public/_headers` sets caching + security
+  headers (Permissions-Policy delegates camera/mic to https://8x8.vc for calls) — verified live.
+- Pushing: Git Credential Manager is set up; if its sign-in window is needed it may open BEHIND other
+  windows (tell the owner to check the taskbar). The Claude browser pane can't open dash.cloudflare.com
+  or the live workers.dev site — check the live site with curl or ask the owner.
+- Phase 7 done = all 7 phases built.
 - Keep-awake: GitHub Actions cron every 3 days POSTs `rpc/ping` (migration 007, anon-callable, returns 'pong').

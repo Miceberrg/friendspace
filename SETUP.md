@@ -265,20 +265,17 @@ works offline for its screens, less-used screens load only when opened, and a fr
    the code. A GitHub sign-in window pops up once — sign in there.
    (`.env` is never uploaded — it's in `.gitignore`.)
 
-### B. Put it online with Cloudflare Pages
-1. Make a free account at **dash.cloudflare.com** (no card needed for Pages).
-2. Left menu **Workers & Pages** → **Create** → **Pages** tab → **Connect to Git** → **GitHub** →
-   allow access to **only** the `friendspace` repository → pick it → **Begin setup**.
-3. Settings:
-   - Project name: `friendspace` (or any free name; it becomes `NAME.pages.dev`)
-   - Framework preset: **React (Vite)** — Build command `npm run build`, Build output directory `dist`
-   - **Environment variables** → add both (same values as your `.env`):
-     `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
-4. **Save and Deploy**. After ~1 minute you get `https://NAME.pages.dev` — that's the app for everyone.
-5. From now on every change pushed to GitHub goes live automatically in about a minute.
+### B. Online with Cloudflare Workers (done)
+**Live address: https://friendspace.kaziyeafi67.workers.dev**
+- Cloudflare dashboard → **Workers & Pages** → **friendspace** (a Worker connected to the GitHub repo
+  `Miceberrg/friendspace`, branch `main`). Free plan; the app's files are served free and unlimited.
+- Settings → **Build**: build command `npm run build`, deploy command `npx wrangler deploy`, and build
+  variables `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (public values, same as `.env`).
+- `wrangler.jsonc` in the code tells Cloudflare to serve the `dist` folder and open the app on any address.
+- **Every change pushed to GitHub goes live automatically in about a minute** (Deployments tab shows it).
 
 ### C. Share it
-Send friends the `https://NAME.pages.dev` link + the invite code. On phones:
+Send friends **https://friendspace.kaziyeafi67.workers.dev** + the invite code. On phones:
 - **Android:** open the link in Chrome → tap **Install** on the banner (or ⋮ → *Install app*).
-- **iPhone:** open in **Safari** → Share → **Add to Home Screen** → open it from the home screen.
-Then ♡ → **Turn on notifications** on each phone. Calls and notifications now work on phones too.
+- **iPhone (iOS 16.4+):** open in **Safari** → Share → **Add to Home Screen** → open it from the home screen.
+Then ♡ → **Turn on notifications** on each phone. Calls and notifications work on phones now.
