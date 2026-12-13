@@ -4,9 +4,21 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { openDm } from '../lib/chats';
 import { fetchFeed } from '../lib/posts';
+import { fetchReels } from '../lib/reels';
+import { GridIcon, ReelsIcon } from '../components/Icons';
 import { useActiveStories } from '../lib/stories';
 import { useSignedUrl } from '../lib/storage';
 import StoryRing from '../components/StoryRing';
+
+function ReelTile({ reel }) {
+  const url = useSignedUrl('reels', reel.poster_path);
+  return (
+    <Link to={`/reels/${reel.id}`} className="grid-tile reel-tile" aria-label="Open reel">
+      {url && <img src={url} alt="" loading="lazy" />}
+      <span className="multi">▶ {Math.round(reel.duration_ms / 1000)}s</span>
+    </Link>
+  );
+}
 
 function GridTile({ post }) {
   const url = useSignedUrl('posts', post.image_paths[0]);
@@ -31,6 +43,8 @@ export default function Profile() {
   const [person, setPerson] = useState(undefined);
   const [details, setDetails] = useState(null);
   const [posts, setPosts] = useState(null);
+  const [reels, setReels] = useState(null);
+  const [tab, setTab] = useState('posts');
   const stories = useActiveStories();
 
   useEffect(() => {
@@ -38,6 +52,7 @@ export default function Profile() {
     setPerson(undefined);
     setDetails(null);
     setPosts(null);
+    setReels(null);
     (async () => {
       const { data } = await supabase.from('profiles').select('*').eq('username', username).maybeSingle();
       if (!alive) return;
@@ -47,6 +62,7 @@ export default function Profile() {
           supabase.rpc('get_profile_details', { p_id: data.id }),
           fetchFeed({ author: data.id, limit: 60 }),
         ]);
+        fetchReels({ author: data.id, limit: 60 }).then((r) => alive && setReels(r)).catch(() => alive && setReels([]));
         if (alive) {
           setDetails(d?.[0] ?? null);
           setPosts(feed);
@@ -107,7 +123,26 @@ export default function Profile() {
         )}
       </div>
 
-      {posts === null ? (
+      <div className="profile-tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'posts'} className={tab === 'posts' ? 'on' : ''} onClick={() => setTab('posts')}>
+          <GridIcon /> Posts
+        </button>
+        <button role="tab" aria-selected={tab === 'reels'} className={tab === 'reels' ? 'on' : ''} onClick={() => setTab('reels')}>
+          <ReelsIcon /> Reels
+        </button>
+      </div>
+
+      {tab === 'reels' ? (
+        reels === null ? <div className="spinner" /> : reels.length === 0 ? (
+          <div className="empty-grid muted">
+            {isMe ? <>No reels yet. <Link to="/new-reel">Post your first reel</Link></> : 'No reels yet.'}
+          </div>
+        ) : (
+          <div className="profile-grid reels-grid">
+            {reels.map((r) => <ReelTile key={r.id} reel={r} />)}
+          </div>
+        )
+      ) : posts === null ? (
         <div className="spinner" />
       ) : posts.length === 0 ? (
         <div className="empty-grid muted">

@@ -4,6 +4,18 @@
 //   { action: "reset_password", user_id, new_password }
 // The caller must be logged in AND be the admin (checked below).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { AwsClient } from "npm:aws4fetch@1.0.20";
+
+// Delete reel videos from Backblaze B2 (same secrets as the "reels" function).
+async function deleteB2Videos(keys: string[]) {
+  const keyId = Deno.env.get("B2_KEY_ID"), secret = Deno.env.get("B2_APP_KEY");
+  const bucket = Deno.env.get("B2_BUCKET"), endpoint = Deno.env.get("B2_ENDPOINT")?.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  if (!keys.length || !keyId || !secret || !bucket || !endpoint) return;
+  const aws = new AwsClient({ accessKeyId: keyId, secretAccessKey: secret, service: "s3", region: endpoint.split(".")[1] });
+  for (const key of keys) {
+    await aws.fetch(`https://${endpoint}/${bucket}/${key.split("/").map(encodeURIComponent).join("/")}`, { method: "DELETE" });
+  }
+}
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -20,7 +32,7 @@ function reply(status: number, body: Record<string, unknown>) {
 
 // Every storage bucket that may hold a member's files in a "<user id>/..." folder.
 // Add new buckets here as later phases create them.
-const USER_BUCKETS = ["avatars", "posts", "stories"];
+const USER_BUCKETS = ["avatars", "posts", "stories", "reels"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -60,6 +72,9 @@ Deno.serve(async (req) => {
         await admin.storage.from(bucket).remove(files.map((f) => `${userId}/${f.name}`));
       }
     }
+    // Reel videos live in Backblaze.
+    const { data: reels } = await admin.from("reels").select("video_key").eq("author_id", userId);
+    await deleteB2Videos((reels ?? []).map((r) => r.video_key as string));
     // Chat photos live at "<conversation>/<user>/<file>", so find them via their messages.
     const { data: imgs } = await admin
       .from("messages").select("image_path").eq("sender_id", userId).not("image_path", "is", null);

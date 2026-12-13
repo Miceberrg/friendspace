@@ -10,6 +10,11 @@ export default function Admin() {
   const [codeMsg, setCodeMsg] = useState('');
   const [members, setMembers] = useState([]);
   const [msg, setMsg] = useState('');
+  const [reelUse, setReelUse] = useState(null);
+
+  useEffect(() => {
+    supabase.rpc('admin_reel_storage').then(({ data }) => setReelUse(data?.[0] ?? null));
+  }, []);
 
   const loadMembers = useCallback(async () => {
     const { data } = await supabase
@@ -74,6 +79,19 @@ export default function Admin() {
           <button className="btn primary">Change</button>
         </form>
         {codeMsg && <p className="muted">{codeMsg}</p>}
+      </section>
+
+      <section className="card stack">
+        <h3>Reel video storage (Backblaze, free 10 GB)</h3>
+        {reelUse ? (
+          <>
+            <div className="meter"><span style={{ width: `${Math.min(100, (reelUse.used_bytes / (9.5 * 1024 ** 3)) * 100)}%` }} /></div>
+            <p className="small">
+              {(reelUse.used_bytes / 1024 ** 3).toFixed(2)} GB of 9.5 GB used · {reelUse.reel_count} reels
+            </p>
+            <p className="muted small">At 9.5 GB new reels are blocked until some are deleted, so it never costs money.</p>
+          </>
+        ) : <p className="muted small">…</p>}
       </section>
 
       <section className="section">

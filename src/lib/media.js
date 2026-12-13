@@ -104,24 +104,43 @@ export async function compressVideo(file, { maxSeconds = 15, maxShort = 720, bit
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise((res) => (recorder.onstop = res));
 
-  let raf;
+  // Frames are drawn on a timer (not requestAnimationFrame, which stops when the page isn't
+  // being painted). If the page is hidden (user switched tab/app), pause and continue later,
+  // otherwise the result would freeze or skip.
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    if (recorder.state !== 'inactive') recorder.stop();
+    video.pause();
+  };
   const draw = () => {
+    if (finished || recorder.state !== 'recording') return;
     ctx.drawImage(video, 0, 0, w, h);
     onProgress?.(Math.min(1, video.currentTime / length));
-    if (video.currentTime >= length || video.ended) {
-      if (recorder.state === 'recording') recorder.stop();
+    if (video.currentTime >= length || video.ended) finish();
+  };
+  const onVisibility = () => {
+    if (finished) return;
+    if (document.hidden) {
       video.pause();
-      return;
+      if (recorder.state === 'recording') recorder.pause();
+    } else {
+      if (recorder.state === 'paused') recorder.resume();
+      video.play().catch(() => {});
     }
-    raf = requestAnimationFrame(draw);
   };
 
   recorder.start(250);
   await video.play();
+  document.addEventListener('visibilitychange', onVisibility);
+  if (document.hidden) onVisibility();
+  const timer = setInterval(draw, 1000 / 30);
   draw();
-  video.onended = () => recorder.state === 'recording' && recorder.stop();
+  video.onended = finish;
   await done;
-  cancelAnimationFrame(raf);
+  clearInterval(timer);
+  document.removeEventListener('visibilitychange', onVisibility);
   audioCtx?.close();
   URL.revokeObjectURL(url);
 

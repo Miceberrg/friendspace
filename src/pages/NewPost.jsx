@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { createPost } from '../lib/posts';
 import { postStory } from '../lib/stories';
@@ -64,6 +64,7 @@ export default function NewPost() {
           Add to story instead
         </button>
         <input ref={storyRef} type="file" accept="image/*,video/*" hidden onChange={addStory} />
+        <Link to="/new-reel" className="btn small">Post a reel</Link>
       </div>
 
       {items.length === 0 ? (

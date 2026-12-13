@@ -20,6 +20,25 @@ function ChatImage({ path, onOpen }) {
   );
 }
 
+// A reel someone shared into the chat: its cover + who posted it. Tap to watch.
+function SharedReel({ reelId }) {
+  const [reel, setReel] = useState(undefined);
+  useEffect(() => {
+    if (!reelId) return setReel(null);
+    supabase.from('reels').select('id, poster_path, caption, profiles(username)').eq('id', reelId).maybeSingle()
+      .then(({ data }) => setReel(data ?? null));
+  }, [reelId]);
+  const poster = useSignedUrl('reels', reel?.poster_path);
+  if (reel === null) return <div className="shared-reel gone">🎬 Reel unavailable</div>;
+  return (
+    <Link to={reel ? `/reels/${reel.id}` : '#'} className="shared-reel" onClick={(e) => e.stopPropagation()}>
+      {poster ? <img src={poster} alt="" /> : <div className="shared-reel-blank" />}
+      <span className="shared-reel-play" aria-hidden>▶</span>
+      <span className="shared-reel-by">🎬 {reel?.profiles?.username ?? '…'}</span>
+    </Link>
+  );
+}
+
 export default function ChatRoom() {
   const { id } = useParams();
   const { profile: me } = useAuth();
@@ -328,10 +347,11 @@ export default function ChatRoom() {
                     {m.reply_to && (
                       <div className="msg-quote">
                         <strong>{quoted ? nameOf(quoted.sender_id) : 'Reply'}</strong>
-                        <span>{quoted ? quoted.body || '📷 Photo' : 'Original message'}</span>
+                        <span>{quoted ? quoted.body || (quoted.image_path ? '📷 Photo' : '🎬 Reel') : 'Original message'}</span>
                       </div>
                     )}
                     {m.image_path && <ChatImage path={m.image_path} onOpen={setLightbox} />}
+                    {m.shared && <SharedReel reelId={m.reel_id} />}
                     {m.body && <p className="msg-text">{m.body}</p>}
                     <span className="msg-time">{clockTime(m.created_at)}</span>
                   </div>

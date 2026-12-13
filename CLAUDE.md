@@ -60,7 +60,16 @@ Private, Instagram-style app for a friend group (~20 people). App name is a plac
   (hourly at :17) calls Edge Function `cleanup-stories` with `x-cron-secret` = app_settings.cron_secret,
   which deletes expired rows AND files. Video shrinking = `compressVideo()` in src/lib/media.js
   (canvas + MediaRecorder, 720p, ~1.5 Mbit/s, outputs mp4 where supported) — reuse for reels.
-- Owner decided: no PC-hosted storage. Revisit video storage (R2 / B2 / caps) at Phase 4.
+- Owner decided: no PC-hosted storage. Phase 4 video storage = **Backblaze B2** (owner chose it over
+  Cloudflare R2 because R2 needs a card). Bucket `friendspace-reels-k7q3m9x2`, endpoint
+  `s3.ca-east-006.backblazeb2.com`, private, lifecycle "keep only last version". Secrets B2_KEY_ID,
+  B2_APP_KEY, B2_BUCKET, B2_ENDPOINT are Supabase Edge Function secrets (owner adds them; Claude never
+  handles the key). Only Edge Function `reels` (upload via function body, signed GET links 3 h, delete)
+  and `admin` (remove member) touch B2. Reels: 30 s, 720p, ≤15 MB, uploads blocked at 9.5 GB total
+  (owner default: block, don't auto-delete). Tables `reels` (no client insert/delete), `reel_likes`,
+  `reel_comments`; RPC `get_reels()`, `admin_reel_storage()`. Shares = `messages.shared` + `reel_id`
+  (set null when the reel is deleted → "Reel unavailable"). Posters in Supabase bucket `reels`.
+  B2 free egress is 3× stored per month, so the feed only loads the on-screen reel ±1.
 - Testing on live project: create `zztest_*` users via the signup function, remove their storage files
   through the Storage API (SQL can't delete storage files), then delete the users with SQL.
 

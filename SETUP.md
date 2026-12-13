@@ -158,3 +158,32 @@ the new `cleanup-stories` function and the hourly cleanup schedule were set up t
 
 **Admin:** on a phone, the Admin page is now under **Profile → Admin** (to keep the tab bar short).
 On a computer it's still in the sidebar.
+
+---
+
+## Phase 4 — reels
+
+**Where videos live:** reel videos are stored in **Backblaze B2** (free 10 GB, no card), not in
+Supabase. Only the `reels` Edge Function talks to Backblaze; the app never sees the Backblaze key.
+- Bucket: `friendspace-reels-k7q3m9x2` (Private, Lifecycle "Keep only the last version").
+- Supabase → Edge Functions → **Secrets** holds `B2_KEY_ID`, `B2_APP_KEY`, `B2_BUCKET`, `B2_ENDPOINT`.
+- If you ever make a new Backblaze key, update `B2_KEY_ID` and `B2_APP_KEY` there.
+- The cover picture of each reel (small) is in Supabase bucket `reels`.
+
+**Limits (to stay free):** reels up to 30 seconds, shrunk to 720p on the phone first (about 4–6 MB
+each), max 15 MB. At **9.5 GB** used, new reels are blocked until some are deleted — the Admin page
+shows how full it is. Backblaze's free downloads are 3× what's stored per month; the app only loads the
+reel on screen and the next one, to save downloads.
+
+**How to test** (you + an incognito test friend):
+1. Tap **Reels** in the tab bar → the ➕ at the top (or Create → *Post a reel*).
+2. Choose a video (longer than 30 s is cut to the first 30 s), write a caption → **Share reel**.
+   Keep the page open while it says "Preparing video…" (about as long as the video) and "Uploading…".
+3. The reel opens full screen and plays. Tap the speaker for sound, tap the video to pause.
+4. Swipe up for the next reel.
+5. **Like** (heart), **comment** (speech bubble), **share** (paper plane → tick chats → Send).
+   The reel shows up in that chat as a cover picture; tapping it opens the reel.
+6. **Delete:** ⋯ on your own reel (or any reel, as admin) → *Delete reel*. Its video is deleted from
+   Backblaze too; in chats it then shows "Reel unavailable".
+7. **Profile:** the new *Reels* tab shows someone's reels.
+8. **Admin page:** "Reel video storage" shows GB used.

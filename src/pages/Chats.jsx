@@ -8,7 +8,7 @@ import { PlusIcon } from '../components/Icons';
 function preview(c, myId) {
   if (!c.last_sender_id) return c.kind === 'everyone' ? 'Say hi to everyone 👋' : 'No messages yet';
   const who = c.last_sender_id === myId ? 'You: ' : '';
-  return who + (c.last_body?.trim() || (c.last_has_image ? '📷 Photo' : ''));
+  return who + (c.last_body?.trim() || (c.last_has_image ? '📷 Photo' : c.last_sender_id ? '🎬 Shared a reel' : ''));
 }
 
 export default function Chats() {

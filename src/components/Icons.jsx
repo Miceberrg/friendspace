@@ -75,3 +75,9 @@ export const VolumeIcon = ({ muted = false }) => (
 export const GridIcon = () => (
   <svg {...base}><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /></svg>
 );
+export const ReelsIcon = () => (
+  <svg {...base}><rect x="3" y="3" width="18" height="18" rx="4" /><path d="M3 8h18M8 3l3 5M14 3l3 5" /><path d="m10 12 5 3-5 3z" /></svg>
+);
+export const ShareIcon = () => (
+  <svg {...base}><path d="M22 3 11 14" /><path d="M22 3 15 21l-4-7-7-4z" /></svg>
+);

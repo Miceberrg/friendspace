@@ -17,6 +17,8 @@ import GroupInfo from './pages/GroupInfo';
 import NewPost from './pages/NewPost';
 import PostPage from './pages/PostPage';
 import StoryViewer from './pages/StoryViewer';
+import Reels from './pages/Reels';
+import NewReel from './pages/NewReel';
 
 export default function App() {
   const { session, profile, loading } = useAuth();
@@ -43,6 +45,9 @@ export default function App() {
           <Route path="search" element={<Search />} />
           <Route path="new" element={<NewPost />} />
           <Route path="p/:id" element={<PostPage />} />
+          <Route path="reels" element={<Reels />} />
+          <Route path="reels/:id" element={<Reels />} />
+          <Route path="new-reel" element={<NewReel />} />
           <Route path="chats" element={<Chats />} />
           <Route path="chats/new" element={<NewChat />} />
           <Route path="chats/new-group" element={<NewGroup />} />

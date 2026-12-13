@@ -3,7 +3,7 @@ import { useAuth } from '../lib/auth';
 import { useChats } from '../lib/chats';
 import { APP_NAME } from '../config';
 import Avatar from './Avatar';
-import { ChatIcon, CreateIcon, HomeIcon, SearchIcon, ShieldIcon } from './Icons';
+import { ChatIcon, CreateIcon, HomeIcon, ReelsIcon, SearchIcon, ShieldIcon } from './Icons';
 
 // Mobile: top bar + bottom tab bar. Desktop: left sidebar.
 // Inside a chat room on mobile, both bars hide so the chat gets the whole screen.
@@ -12,11 +12,13 @@ export default function Layout() {
   const { totalUnread } = useChats();
   const { pathname } = useLocation();
   const inRoom = /^\/chats\/(?!new$|new-group$)[^/]+$/.test(pathname);
+  const inReels = /^\/reels(\/|$)/.test(pathname);
 
   const tabs = [
     { to: '/', label: 'Home', icon: <HomeIcon />, end: true },
     { to: '/search', label: 'Search', icon: <SearchIcon /> },
     { to: '/new', label: 'Create', icon: <CreateIcon /> },
+    { to: '/reels', label: 'Reels', icon: <ReelsIcon /> },
     {
       to: '/chats',
       label: 'Chats',
@@ -33,7 +35,7 @@ export default function Layout() {
   ];
 
   return (
-    <div className={`shell${inRoom ? ' in-room' : ''}`}>
+    <div className={`shell${inRoom ? ' in-room' : ''}${inReels ? ' in-reels' : ''}`}>
       <header className="topbar">
         <span className="brand">{APP_NAME}</span>
       </header>
