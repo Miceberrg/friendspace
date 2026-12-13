@@ -39,6 +39,14 @@ Private, Instagram-style app for a friend group (~20 people). App name is a plac
 - Optional birthdate/gender live in `profile_private` (owner-only RLS); others read them only
   through `get_profile_details()`, which hides fields whose toggle is off. Hidden by default.
 
+## Supabase project
+- Project ref: `lzuakjrwqoncskxreuft`. The owner connected the Supabase connector (MCP), so Claude
+  can deploy Edge Functions (verify_jwt=false for signup/admin) and run migrations directly.
+  Ask before applying SQL to the live project.
+- Gotcha: functions deployed from the dashboard editor get random URL slugs (e.g. `quick-task`);
+  the app calls functions by slug, so deploy via the connector with name = slug.
+- Phase 1 is done and tested by the owner (signup works).
+
 ## Messaging structure (Phase 2)
 1. Everyone space: one chat, every member automatically in it.
 2. Groups: any member creates, names, sets picture, adds/removes members. Creator is admin.
