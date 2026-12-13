@@ -68,11 +68,14 @@ export default function Admin() {
       <h2>Admin</h2>
 
       <section className="card stack">
-        <h3>Invite code</h3>
+        <h3>Main room invite code</h3>
         <p>
           Current code: <code className="code">{code || '…'}</code>
         </p>
-        <p className="muted small">Share it only with people you want in. Change it any time; existing members stay in.</p>
+        <p className="muted small">
+          Share it only with people you want in. Change it any time; existing members stay in. Other rooms have
+          their own codes (tap the room name at the top → Settings).
+        </p>
         <form className="inline-form" onSubmit={saveCode}>
           <input value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="New code (6+ characters)"
             autoCapitalize="none" autoCorrect="off" minLength={6} required />

@@ -4,6 +4,7 @@ import { useAuth } from './lib/auth';
 import { ChatsProvider } from './lib/chats';
 import { NotificationsProvider } from './lib/notifications';
 import { CallProvider } from './lib/call';
+import { RoomProvider, useRoom } from './lib/rooms';
 
 import Layout from './components/Layout';
 import Login from './pages/Login';
@@ -30,6 +31,8 @@ const Reels = lazy(() => import('./pages/Reels'));
 const NewReel = lazy(() => import('./pages/NewReel'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Call = lazy(() => import('./pages/Call'));
+const Rooms = lazy(() => import('./pages/Rooms'));
+const RoomSettings = lazy(() => import('./pages/RoomSettings'));
 const Loading = () => <div className="splash"><div className="spinner" aria-label="Loading" /></div>;
 
 export default function App() {
@@ -52,11 +55,31 @@ export default function App() {
   }
 
   return (
-    <ChatsProvider userId={profile.id}>
+    <RoomProvider userId={profile.id}>
+      <Member profile={profile} />
+    </RoomProvider>
+  );
+}
+
+// The logged-in app. Everything shows the current room; switching rooms reloads every screen
+// (the call window lives above that, so a call keeps going).
+function Member({ profile }) {
+  const { rooms, room } = useRoom();
+  if (rooms === null) return <Loading />;
+  if (!room) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <Rooms standalone />
+      </Suspense>
+    );
+  }
+
+  return (
+    <ChatsProvider userId={profile.id} room={room.id}>
      <NotificationsProvider userId={profile.id}>
       <CallProvider>
       <Suspense fallback={<Loading />}>
-      <Routes>
+      <Routes key={room.id}>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="search" element={<Search />} />
@@ -73,6 +96,8 @@ export default function App() {
           <Route path="chats/:id/info" element={<GroupInfo />} />
           <Route path="u/:username" element={<Profile />} />
           <Route path="settings" element={<EditProfile />} />
+          <Route path="rooms" element={<Rooms />} />
+          <Route path="room" element={<RoomSettings />} />
           {profile?.is_admin && <Route path="admin" element={<Admin />} />}
         </Route>
         {/* Stories are full screen, outside the normal layout. */}

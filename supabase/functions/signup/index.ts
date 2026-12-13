@@ -49,11 +49,13 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
 
-  const { data: setting, error: settingErr } = await admin
-    .from("app_settings").select("value").eq("key", "invite_code").single();
-  if (settingErr || !setting) return reply(500, { error: "Server is not set up yet" });
+  // Each room has its own invite code; the code decides which room the new member joins.
+  const { data: room, error: roomErr } = inviteCode
+    ? await admin.from("rooms").select("id").eq("invite_code", inviteCode).maybeSingle()
+    : { data: null, error: null };
+  if (roomErr) return reply(500, { error: "Server is not set up yet" });
 
-  if (inviteCode !== setting.value) {
+  if (!room) {
     await new Promise((r) => setTimeout(r, 1000)); // slow down guessing
     return reply(403, { error: "That invite code is not right" });
   }
@@ -66,7 +68,7 @@ Deno.serve(async (req) => {
     email: `${username}@${EMAIL_DOMAIN}`,
     password,
     email_confirm: true,
-    user_metadata: { username, display_name: displayName || username },
+    user_metadata: { username, display_name: displayName || username, room_id: room.id },
   });
   if (createErr) {
     const msg = /already/i.test(createErr.message) ? "That username is taken" : createErr.message;

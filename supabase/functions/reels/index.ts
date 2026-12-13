@@ -62,6 +62,18 @@ Deno.serve(async (req) => {
     const durationMs = Math.round(Number(q.get("duration_ms")));
     if (!(durationMs >= 500 && durationMs <= 31000)) return reply(400, { error: "Reels can be up to 30 seconds" });
     const caption = (q.get("caption") ?? "").trim().slice(0, 2200);
+    // Which room the reel is posted in (apps that don't send one yet: the Main room).
+    let roomId = q.get("room") ?? "";
+    if (!roomId) {
+      const { data: main } = await db.from("rooms").select("id").eq("is_main", true).maybeSingle();
+      roomId = main?.id ?? "";
+    }
+    if (!/^[0-9a-f-]{36}$/i.test(roomId)) return reply(400, { error: "Missing room" });
+    if (!me.is_admin) {
+      const { data: inRoom } = await db.from("room_members").select("user_id")
+        .eq("room_id", roomId).eq("user_id", uid).maybeSingle();
+      if (!inRoom) return reply(403, { error: "You're not in that room" });
+    }
 
     const declared = Number(req.headers.get("Content-Length") ?? 0);
     if (declared > MAX_BYTES) return reply(413, { error: "Video is too big (max 15 MB)" });
@@ -84,6 +96,7 @@ Deno.serve(async (req) => {
     }
     const { error } = await db.from("reels").insert({
       id, author_id: uid, video_key: key, poster_path: poster, caption, duration_ms: durationMs, size_bytes: body.length,
+      room_id: roomId,
     });
     if (error) {
       await store.aws.fetch(store.url(key), { method: "DELETE" });
@@ -103,7 +116,13 @@ Deno.serve(async (req) => {
   if (json.action === "urls") {
     const ids = (Array.isArray(json.ids) ? json.ids : []).map(String).filter((s) => /^[0-9a-f-]{36}$/i.test(s)).slice(0, 30);
     if (!ids.length) return reply(200, { urls: {} });
-    const { data: rows } = await db.from("reels").select("id, video_key").in("id", ids);
+    let query = db.from("reels").select("id, video_key").in("id", ids);
+    if (!me.is_admin) {
+      // Only reels from rooms the caller is in.
+      const { data: mine } = await db.from("room_members").select("room_id").eq("user_id", uid);
+      query = query.in("room_id", (mine ?? []).map((m) => m.room_id as string));
+    }
+    const { data: rows } = await query;
     const urls: Record<string, string> = {};
     for (const r of rows ?? []) {
       const signed = await store.aws.sign(`${store.url(r.video_key)}?X-Amz-Expires=${LINK_SECONDS}`, {

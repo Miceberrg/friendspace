@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { useSignedUrl } from '../lib/storage';
 import { storiesChanged } from '../lib/stories';
+import { roomId } from '../lib/rooms';
 import { timeAgo } from '../lib/format';
 import Avatar from '../components/Avatar';
 import { CloseIcon, EyeIcon, TrashIcon, VolumeIcon } from '../components/Icons';
@@ -45,8 +46,8 @@ export default function StoryViewer() {
     setViewers(null);
     (async () => {
       const [{ data: list }, { data: s }, { data: p }] = await Promise.all([
-        supabase.rpc('active_stories'),
-        supabase.from('stories').select('*').eq('author_id', userId).order('created_at'),
+        supabase.rpc('active_stories', { p_room: roomId() }),
+        supabase.from('stories').select('*').eq('author_id', userId).eq('room_id', roomId()).order('created_at'),
         supabase.from('profiles').select('id, username, display_name, avatar_path').eq('id', userId).maybeSingle(),
       ]);
       if (!alive) return;

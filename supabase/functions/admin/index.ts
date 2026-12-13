@@ -1,8 +1,9 @@
 // Edge Function: admin
-// Admin-only actions that need the service role key:
-//   { action: "remove_member",  user_id }
-//   { action: "reset_password", user_id, new_password }
-// The caller must be logged in AND be the admin (checked below).
+// Actions that need the service role key:
+//   { action: "remove_member",  user_id }                 overall admin only
+//   { action: "reset_password", user_id, new_password }   overall admin only
+//   { action: "delete_room",    room_id }                 room admins + overall admin
+// The caller must be logged in (checked below).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { AwsClient } from "npm:aws4fetch@1.0.20";
 
@@ -15,6 +16,13 @@ async function deleteB2Videos(keys: string[]) {
   for (const key of keys) {
     await aws.fetch(`https://${endpoint}/${bucket}/${key.split("/").map(encodeURIComponent).join("/")}`, { method: "DELETE" });
   }
+}
+
+// Remove storage files in batches (skips empty paths).
+// deno-lint-ignore no-explicit-any
+async function removeFiles(db: any, bucket: string, paths: string[]) {
+  const list = paths.filter(Boolean);
+  for (let i = 0; i < list.length; i += 500) await db.storage.from(bucket).remove(list.slice(i, i + 500));
 }
 
 const cors = {
@@ -51,7 +59,7 @@ Deno.serve(async (req) => {
   const callerId = userData.user.id;
 
   const { data: me } = await admin.from("profiles").select("is_admin").eq("id", callerId).maybeSingle();
-  if (!me?.is_admin) return reply(403, { error: "Only the admin can do this" });
+  if (!me) return reply(403, { error: "Not a member" });
 
   let body: Record<string, unknown>;
   try {
@@ -59,6 +67,42 @@ Deno.serve(async (req) => {
   } catch {
     return reply(400, { error: "Bad request" });
   }
+
+  // Room admins (and the overall admin) can delete a room with everything in it.
+  if (body.action === "delete_room") {
+    const roomId = String(body.room_id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(roomId)) return reply(400, { error: "Missing room" });
+    const { data: room } = await admin.from("rooms").select("id, is_main").eq("id", roomId).maybeSingle();
+    if (!room) return reply(404, { error: "Room not found" });
+    if (room.is_main) return reply(400, { error: "The Main room can't be deleted" });
+    if (!me.is_admin) {
+      const { data: mine } = await admin.from("room_members").select("role")
+        .eq("room_id", roomId).eq("user_id", callerId).maybeSingle();
+      if (mine?.role !== "admin") return reply(403, { error: "Only room admins can delete the room" });
+    }
+    // Delete the room's files first, then the room (its posts, stories, reels and chats go with it).
+    const { data: reels } = await admin.from("reels").select("video_key, poster_path").eq("room_id", roomId);
+    await deleteB2Videos((reels ?? []).map((r) => r.video_key as string));
+    await removeFiles(admin, "reels", (reels ?? []).map((r) => r.poster_path as string));
+    const { data: posts } = await admin.from("posts").select("image_paths").eq("room_id", roomId);
+    await removeFiles(admin, "posts", (posts ?? []).flatMap((p) => (p.image_paths as string[]) ?? []));
+    const { data: stories } = await admin.from("stories").select("media_path").eq("room_id", roomId);
+    await removeFiles(admin, "stories", (stories ?? []).map((s) => s.media_path as string));
+    const { data: convs } = await admin.from("conversations").select("id, avatar_path").eq("room_id", roomId);
+    const convIds = (convs ?? []).map((c) => c.id as string);
+    const chatFiles = (convs ?? []).map((c) => c.avatar_path as string);
+    for (let i = 0; i < convIds.length; i += 100) {
+      const { data: imgs } = await admin.from("messages").select("image_path")
+        .in("conversation_id", convIds.slice(i, i + 100)).not("image_path", "is", null);
+      chatFiles.push(...(imgs ?? []).map((m) => m.image_path as string));
+    }
+    await removeFiles(admin, "chat-media", chatFiles);
+    const { error } = await admin.from("rooms").delete().eq("id", roomId);
+    if (error) return reply(400, { error: error.message });
+    return reply(200, { ok: true });
+  }
+
+  if (!me.is_admin) return reply(403, { error: "Only the admin can do this" });
   const userId = String(body.user_id ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(userId)) return reply(400, { error: "Missing member" });
 

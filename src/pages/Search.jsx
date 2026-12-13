@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
+import { roomProfiles } from '../lib/rooms';
 import Avatar from '../components/Avatar';
 
 export default function Search() {
@@ -12,9 +12,7 @@ export default function Search() {
     const t = setTimeout(async () => {
       // Remove characters that have special meaning in the search filter.
       const term = q.trim().replace(/[%_,()*\\]/g, ' ').trim();
-      let query = supabase
-        .from('profiles')
-        .select('id, username, display_name, avatar_path, bio')
+      let query = roomProfiles('id, username, display_name, avatar_path, bio')
         .order('display_name')
         .limit(50);
       if (term) query = query.or(`username.ilike.%${term}%,display_name.ilike.%${term}%`);

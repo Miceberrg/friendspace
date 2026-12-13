@@ -1,12 +1,13 @@
 import { supabase, callFunction } from './supabase';
 import { compressVideo } from './media';
+import { roomId } from './rooms';
 
 export const REEL_MAX_SECONDS = 30;
 const MAX_BYTES = 15 * 1024 * 1024;
 
 export async function fetchReels({ before = null, author = null, reel = null, limit = 8 } = {}) {
   const { data, error } = await supabase.rpc('get_reels', {
-    p_before: before, p_author: author, p_reel: reel, p_limit: limit,
+    p_before: before, p_author: author, p_reel: reel, p_limit: limit, p_room: roomId(),
   });
   if (error) throw error;
   return data ?? [];
@@ -110,7 +111,7 @@ export async function postReel(userId, file, caption, onStatus = () => {}) {
     onStatus(`Uploading ${(blob.size / 1024 / 1024).toFixed(1)} MB…`);
     const { data: { session } } = await supabase.auth.getSession();
     const params = new URLSearchParams({
-      action: 'upload', poster: posterPath, duration_ms: String(Math.round(durationMs)), caption: caption.trim(),
+      action: 'upload', room: roomId(), poster: posterPath, duration_ms: String(Math.round(durationMs)), caption: caption.trim(),
     });
     const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/reels?${params}`, {
       method: 'POST',

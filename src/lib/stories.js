@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { compressImage, compressVideo } from './media';
+import { roomId } from './rooms';
 
 // Who has live stories right now (for the story bar and rings on avatars).
 // Any screen can call storiesChanged() to make every ring refresh.
@@ -10,7 +11,7 @@ export const storiesChanged = () => window.dispatchEvent(new Event(EVENT));
 export function useActiveStories() {
   const [list, setList] = useState(null);
   const load = useCallback(async () => {
-    const { data } = await supabase.rpc('active_stories');
+    const { data } = await supabase.rpc('active_stories', { p_room: roomId() });
     setList(data ?? []);
   }, []);
   useEffect(() => {
@@ -49,7 +50,7 @@ export async function postStory(userId, file, onStatus = () => {}) {
   if (upErr) throw upErr;
   const { error } = await supabase
     .from('stories')
-    .insert({ author_id: userId, media_path: path, media_type: type, duration_ms: durationMs });
+    .insert({ author_id: userId, media_path: path, media_type: type, duration_ms: durationMs, room_id: roomId() });
   if (error) {
     await supabase.storage.from('stories').remove([path]);
     throw error;

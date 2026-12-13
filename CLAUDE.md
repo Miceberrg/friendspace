@@ -211,3 +211,15 @@ In-app notification screen + push when installed.
   our bucket (forged/unsigned → 403/404). Cloudflare caches repeats (38 ms vs ~1 s) and B2→Cloudflare egress is
   free. `nearbyVideoUrl()` in src/lib/reels.js rewrites links on the live site only; ReelItem falls back to the
   direct B2 link on error; the next reel preloads. Measured cause before: B2 (Canada) ~1 s first byte per request.
+- ROOMS (migration 010, see file): separate spaces. Tables `rooms` (invite_code column NOT client-readable; is_main) +
+  `room_members` (role member|admin). posts/stories/reels/conversations have room_id (default = Main room id, so
+  old app versions keep working). Helpers in_room(), is_room_admin(), shares_room(), can_view_media() drive RLS:
+  people/posts/stories/reels/photos only visible within shared rooms. The owner (profiles.is_admin) is added to
+  every room as admin and in_room() is always true for them. One Everyone chat per room (trigger on room_members
+  insert); DMs are per room (dm_key prefixed with room id outside Main). RPCs take optional p_room (null = Main).
+  Owner decided: any member can create a room (max 10 each) and becomes its admin; room admins can change the
+  code, rename, make other admins, delete the room (admin function `delete_room`, also deletes B2 videos + files).
+  Only the owner removes members / resets passwords / demotes room admins. App: `src/lib/rooms.jsx`
+  (RoomProvider, roomId(), roomProfiles()), pages Rooms (/rooms: switch/create/join) + RoomSettings (/room).
+  Signup puts the new account in the room whose code was used (user_metadata.room_id). The old
+  app_settings invite_code row is gone; admin_get/set_invite_code now read/write the Main room.

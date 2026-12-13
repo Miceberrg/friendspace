@@ -1,9 +1,10 @@
 import { supabase } from './supabase';
 import { compressImageInfo } from './media';
+import { roomId } from './rooms';
 
 export async function fetchFeed({ before = null, author = null, post = null, limit = 10 } = {}) {
   const { data, error } = await supabase.rpc('get_feed', {
-    p_before: before, p_author: author, p_post: post, p_limit: limit,
+    p_before: before, p_author: author, p_post: post, p_limit: limit, p_room: roomId(),
   });
   if (error) throw error;
   return data ?? [];
@@ -42,7 +43,7 @@ export async function createPost(userId, files, caption, onStatus = () => {}) {
     onStatus('Posting…');
     const { data, error } = await supabase
       .from('posts')
-      .insert({ author_id: userId, caption: caption.trim(), image_paths: paths, aspect })
+      .insert({ author_id: userId, caption: caption.trim(), image_paths: paths, aspect, room_id: roomId() })
       .select('id')
       .single();
     if (error) throw error;

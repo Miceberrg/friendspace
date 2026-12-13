@@ -1,18 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { compressImage } from './media';
+import { roomId } from './rooms';
 
 // Keeps my inbox (conversation list + unread counts) live for the whole app.
 const ChatsContext = createContext(null);
 
-export function ChatsProvider({ userId, children }) {
+export function ChatsProvider({ userId, room, children }) {
   const [conversations, setConversations] = useState(null);
   const timer = useRef(null);
 
+  // The chat list of the current room.
   const refresh = useCallback(async () => {
-    const { data, error } = await supabase.rpc('my_conversations');
-    if (!error) setConversations(data ?? []);
-  }, []);
+    if (!room) { setConversations([]); return; }
+    const { data, error } = await supabase.rpc('my_conversations', { p_room: room });
+    if (!error && roomId() === room) setConversations(data ?? []);
+  }, [room]);
 
   // Many events can arrive at once; refresh at most every 300 ms.
   const refreshSoon = useCallback(() => {
@@ -65,7 +68,7 @@ export async function uploadChatImage(conversationId, userId, file, prefix = 'im
 }
 
 export async function openDm(otherId) {
-  const { data, error } = await supabase.rpc('get_or_create_dm', { other: otherId });
+  const { data, error } = await supabase.rpc('get_or_create_dm', { other: otherId, p_room: roomId() });
   if (error) throw error;
   return data;
 }

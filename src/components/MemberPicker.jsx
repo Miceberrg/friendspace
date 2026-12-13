@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { roomProfiles } from '../lib/rooms';
 import Avatar from './Avatar';
 
 // List of members with a filter box.
@@ -9,9 +9,7 @@ export default function MemberPicker({ mode = 'multi', selected = [], onChange, 
   const [q, setQ] = useState('');
 
   useEffect(() => {
-    supabase
-      .from('profiles')
-      .select('id, username, display_name, avatar_path')
+    roomProfiles()
       .order('display_name')
       .then(({ data }) => setAll(data ?? []));
   }, []);

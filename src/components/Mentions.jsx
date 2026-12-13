@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
+import { roomId, roomProfiles } from '../lib/rooms';
 import { useAuth } from '../lib/auth';
 import Avatar from './Avatar';
 
@@ -31,14 +31,16 @@ export function MentionText({ text }) {
   return out;
 }
 
-// ---------- Members list (about 20 people), loaded once and shared ----------
-let membersCache = null;
-let membersPromise = null;
-function loadMembers() {
-  membersPromise ??= supabase.from('profiles').select('id, username, display_name, avatar_path').order('username')
-    .then(({ data }) => { membersCache = data ?? []; return membersCache; })
-    .catch(() => { membersPromise = null; return []; });
-  return membersPromise;
+// ---------- People in the current room, loaded once per room and shared ----------
+const membersCache = new Map(); // room id -> list
+const membersPromise = new Map();
+function loadMembers(room) {
+  if (!membersPromise.has(room)) {
+    membersPromise.set(room, roomProfiles().order('username')
+      .then(({ data }) => { membersCache.set(room, data ?? []); return data ?? []; })
+      .catch(() => { membersPromise.delete(room); return []; }));
+  }
+  return membersPromise.get(room);
 }
 
 // ---------- Typing: an input/textarea that suggests people after "@" ----------
@@ -50,11 +52,12 @@ export const MentionField = forwardRef(function MentionField(
   const { profile: me } = useAuth();
   const fieldRef = useRef(null);
   useImperativeHandle(ref, () => fieldRef.current);
-  const [members, setMembers] = useState(membersCache ?? []);
+  const room = roomId();
+  const [members, setMembers] = useState(membersCache.get(room) ?? []);
   const [query, setQuery] = useState(null); // text typed after "@", or null when not mentioning
   const [sel, setSel] = useState(0);
 
-  useEffect(() => { if (!membersCache) loadMembers().then(setMembers); }, []);
+  useEffect(() => { if (room) loadMembers(room).then(setMembers); }, [room]);
 
   function detect(el) {
     const before = el.value.slice(0, el.selectionStart ?? el.value.length);

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { uploadChatImage, useChats } from '../lib/chats';
+import { roomId } from '../lib/rooms';
 import MemberPicker from '../components/MemberPicker';
 import Avatar from '../components/Avatar';
 
@@ -30,7 +31,7 @@ export default function NewGroup() {
     if (members.length === 0) return setError('Pick at least one person.');
     setBusy(true);
     try {
-      const { data: id, error: err } = await supabase.rpc('create_group', { p_name: name, p_members: members });
+      const { data: id, error: err } = await supabase.rpc('create_group', { p_name: name, p_members: members, p_room: roomId() });
       if (err) throw err;
       if (photo) {
         // The picture can only be uploaded once the group exists (it's stored inside the group's folder).
