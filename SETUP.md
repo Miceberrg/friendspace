@@ -279,3 +279,12 @@ Send friends **https://friendspace.kaziyeafi67.workers.dev** + the invite code. 
 - **Android:** open the link in Chrome → tap **Install** on the banner (or ⋮ → *Install app*).
 - **iPhone (iOS 16.4+):** open in **Safari** → Share → **Add to Home Screen** → open it from the home screen.
 Then ♡ → **Turn on notifications** on each phone. Calls and notifications work on phones now.
+
+## Rooms (separate spaces)
+- Everyone who joined before rooms is in the **Main** room; the Admin page's invite code is Main's code.
+- Tap the room name at the top (sidebar on PC) → switch rooms, **Create a room**, or **Join a room** with a code.
+- Room page (room name → Settings): members list; room admins see/copy/change the code, rename, make admins,
+  delete the room (deletes its posts, stories, reels, chats and files; people keep their accounts).
+- New people who sign up with a room's code land only in that room. People only see others they share a room with.
+- Only the overall admin removes members, resets passwords or takes admin away. The overall admin is in every room
+  (mute room Everyone chats you don't want pushes from).
