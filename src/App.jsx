@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './lib/auth';
 import { ChatsProvider } from './lib/chats';
 import { NotificationsProvider } from './lib/notifications';
+import { CallProvider } from './lib/call';
 
 import Layout from './components/Layout';
 import Login from './pages/Login';
@@ -53,6 +54,7 @@ export default function App() {
   return (
     <ChatsProvider userId={profile.id}>
      <NotificationsProvider userId={profile.id}>
+      <CallProvider>
       <Suspense fallback={<Loading />}>
       <Routes>
         <Route element={<Layout />}>
@@ -79,6 +81,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
+      </CallProvider>
      </NotificationsProvider>
     </ChatsProvider>
   );

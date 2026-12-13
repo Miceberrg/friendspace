@@ -90,3 +90,12 @@ export const BellIcon = ({ off = false }) => (
 export const VideoIcon = () => (
   <svg {...base}><rect x="2" y="6" width="14" height="12" rx="2" /><path d="m16 10 6-3.5v11L16 14" /></svg>
 );
+export const MicIcon = () => (
+  <svg {...base}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+);
+export const MicOffIcon = () => (
+  <svg {...base}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18" /></svg>
+);
+export const GifIcon = () => (
+  <svg {...base}><rect x="2" y="5" width="20" height="14" rx="3" /><path d="M10 10H8a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h2v-2M13 10v4M17 14v-4h2M17 12h1.5" /></svg>
+);

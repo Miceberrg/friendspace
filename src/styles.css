@@ -519,6 +519,28 @@ label.share-row input { flex: none; margin: 0; }
 .call-frame { flex: 1; min-height: 0; }
 .call-frame iframe { border: 0; display: block; }
 .call-error { margin: 1rem; color: var(--text); }
+.call-hint { margin-left: auto; color: #aaa; }
+@media (max-width: 480px) { .call-hint { display: none; } }
+/* Floating mini call (call keeps going while you use the app) */
+.call-mini {
+  position: fixed; z-index: 60; right: 12px; bottom: calc(var(--nav-h) + var(--safe-b) + 12px);
+  width: 120px; height: 172px; border-radius: 14px; overflow: hidden; background: #111; color: #fff;
+  box-shadow: 0 8px 28px rgba(0,0,0,.45); display: flex; flex-direction: column; touch-action: none;
+}
+@media (min-width: 768px) { .call-mini { width: 220px; height: 150px; bottom: 16px; right: 16px; } }
+.call-mini .call-frame { flex: 1; }
+.call-mini-touch { position: absolute; inset: 0 0 40px 0; cursor: grab; }
+.call-mini-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 40px; display: flex; align-items: center;
+  justify-content: space-around; background: rgba(0,0,0,.65);
+}
+.call-mini-btn { width: 32px; height: 32px; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: rgba(255,255,255,.18); color: #fff; padding: 0; cursor: pointer; }
+.call-mini-btn svg { width: 18px; height: 18px; }
+.call-mini-btn.end { background: #e5343a; }
+.call-mini-btn.end svg { transform: rotate(135deg); }
+.call-mini-close { position: absolute; top: 4px; right: 4px; border: 0; background: rgba(0,0,0,.6); color: #fff; border-radius: 50%; padding: 2px; }
+.call-mini .call-error { font-size: .75rem; margin: .3rem; padding: .4rem; }
 .call-join { margin-top: .4rem; display: inline-flex; background: #fff; color: #111; border-color: #fff; font-weight: 600; }
 
 /* =====================  Phase 7: install  ===================== */
