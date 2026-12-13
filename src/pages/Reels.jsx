@@ -100,6 +100,7 @@ export default function Reels() {
                 reel={r}
                 url={Math.abs(i - active) <= 1 ? urls[r.id] : undefined}
                 active={i === active}
+                next={i === active + 1}
                 muted={muted}
                 onToggleMute={() => setMuted((m) => !m)}
                 onChange={update}

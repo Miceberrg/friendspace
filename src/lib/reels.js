@@ -27,6 +27,20 @@ export async function getReelUrls(ids) {
   return Object.fromEntries(ids.map((id) => [id, urlCache.get(id)?.url]).filter(([, u]) => u));
 }
 
+// On the live site, videos come through our Cloudflare worker (/v/…), which is much closer to
+// the viewer than Backblaze's servers. The signed link stays the same, just the address changes.
+// Locally (npm run dev) there is no worker, so the direct Backblaze link is used.
+export function nearbyVideoUrl(url) {
+  if (!url || !import.meta.env.PROD) return url;
+  try {
+    const u = new URL(url);
+    if (!u.hostname.endsWith('.backblazeb2.com')) return url;
+    return `/v${u.pathname}${u.search}`;
+  } catch {
+    return url;
+  }
+}
+
 export async function setReelLiked(reelId, userId, liked) {
   const q = liked
     ? supabase.from('reel_likes').insert({ reel_id: reelId, user_id: userId })

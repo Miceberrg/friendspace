@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { useChats, convTitle } from '../lib/chats';
 import { useSignedUrl } from '../lib/storage';
-import { deleteReel, setReelLiked, shareReel } from '../lib/reels';
+import { deleteReel, nearbyVideoUrl, setReelLiked, shareReel } from '../lib/reels';
 import { timeAgo } from '../lib/format';
 import Avatar, { ConvAvatar } from './Avatar';
 import { MentionField, MentionText } from './Mentions';
@@ -12,7 +12,9 @@ import { ChatIcon, CloseIcon, HeartIcon, MoreIcon, SendIcon, ShareIcon, VolumeIc
 
 // One full-screen reel. `url` is the video link (only given to reels near the screen,
 // so we don't download videos nobody watches — Backblaze downloads are limited).
-export default function ReelItem({ reel, url, active, muted, onToggleMute, onDeleted, onChange }) {
+export default function ReelItem({ reel, url, active, next, muted, onToggleMute, onDeleted, onChange }) {
+  // If the nearby (Cloudflare) route ever fails, fall back to the direct Backblaze link.
+  const [direct, setDirect] = useState(false);
   const { profile: me } = useAuth();
   const videoRef = useRef(null);
   const posterUrl = useSignedUrl('reels', reel.poster_path);
@@ -68,8 +70,9 @@ export default function ReelItem({ reel, url, active, muted, onToggleMute, onDel
       <div className="reel-media" onClick={() => setPaused((p) => !p)}>
         {posterUrl && <img className="reel-poster" src={posterUrl} alt="" />}
         {url && (
-          <video ref={videoRef} src={url} loop playsInline muted={muted}
-            preload={active ? 'auto' : 'metadata'} poster={posterUrl || undefined} />
+          <video ref={videoRef} src={direct ? url : nearbyVideoUrl(url)} loop playsInline muted={muted}
+            preload={active || next ? 'auto' : 'metadata'} poster={posterUrl || undefined}
+            onError={() => setDirect(true)} />
         )}
         {paused && <span className="reel-paused" aria-hidden>▶</span>}
       </div>

@@ -1,11 +1,21 @@
 // Cloudflare Workers hosting for Friendspace (free plan; static files are served free and unlimited).
-// Cloudflare builds the app with `npm run build`, then `npx wrangler deploy` uploads the `dist` folder.
+// Cloudflare builds the app with `npm run build`, then `npx wrangler deploy` uploads the `dist` folder
+// plus worker/index.js (which only handles /v/… reel video links; everything else is the app).
 {
   "name": "friendspace",
   "compatibility_date": "2026-12-01",
+  "main": "worker/index.js",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // Any app address (/chats/123, /reels/…) opens the app, which then shows the right screen.
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // Reel videos go to the worker first (not to the app page).
+    "run_worker_first": ["/v/*"]
+  },
+  // Not secrets: where the reel videos live (same values as the Supabase B2_ENDPOINT / B2_BUCKET).
+  "vars": {
+    "B2_HOST": "s3.ca-east-006.backblazeb2.com",
+    "B2_BUCKET": "friendspace-reels-k7q3m9x2"
   }
 }
