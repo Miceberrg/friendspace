@@ -186,3 +186,16 @@ In-app notification screen + push when installed.
   Verified with the real key: results at data.data[], media at item.file.{hd,md,sm,xs}.{gif,webp,mp4,...}.url
   on static.klipy.com; non-KLIPY gif URLs are refused by the DB. Key is in .env; owner must add it as a
   Cloudflare build variable. Testing key = 100 requests/hour (free Production access lifts it).
+- Reel/story sound: `compressVideo` decodes sound from the ORIGINAL file (decodeAudioData) and plays it into
+  the recorder via the shared AudioContext from `unlockAudio()` — call unlockAudio() synchronously in the tap
+  handler (Share / Add story). Old capture-the-<video> method recorded silence on phones (2 of the first 3
+  reels were silent, −91 dB; can't be repaired — must be re-posted).
+- Calls in background: wake lock, Media Session (hangup/mute), "Call still going" SW notification with Hang up.
+  Notification taps postMessage `fs-navigate` to the open app instead of reloading (reload would drop calls).
+- Ringing: CallProvider listens for new `messages.call` rows (realtime, < 60 s old, not muted, not mine) →
+  IncomingCall screen + `src/lib/ringtone.js` (Web Audio, no sound files). Caller hears ringback until
+  participantJoined. Push for call messages has `call: true` → sw.js: long vibrate, requireInteraction,
+  Join/Decline; skipped when the app is visible (it rings itself). Cache name now friendspace-app-v3.
+- @mentions: `src/components/Mentions.jsx` (MentionField suggestions, MentionText links). Migration 009 adds
+  kind 'mention' + triggers on messages/posts/reels/comments; chat mentions only notify chat members; push
+  skips chat mentions when the chat isn't muted (normal chat push covers it).
