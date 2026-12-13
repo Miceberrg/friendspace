@@ -30,6 +30,17 @@ function loadScript(src) {
 export function CallProvider({ children }) {
   // call = { convId, video, start, key } — key changes to force a fresh call
   const [call, setCall] = useState(null);
+  const navigate = useNavigate();
+
+  // Tapping a notification switches screens inside the open app (no reload), so a call survives it.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return undefined;
+    const onMsg = (e) => {
+      if (e.data?.type === 'fs-navigate' && typeof e.data.url === 'string' && e.data.url.startsWith('/')) navigate(e.data.url);
+    };
+    navigator.serviceWorker.addEventListener('message', onMsg);
+    return () => navigator.serviceWorker.removeEventListener('message', onMsg);
+  }, [navigate]);
   const openCall = useCallback((convId, { video = false, start = false } = {}) => {
     setCall((cur) => (cur?.convId === convId ? cur : { convId, video, start, key: Date.now() }));
   }, []);
@@ -116,6 +127,62 @@ function CallHost({ call, onEnd }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- start once per call (see refs above)
   }, [convId]);
 
+  // ----- Keep the call going when you leave the app (as far as phones allow) -----
+  // 1. Screen stays on during a call while the app is open.
+  // 2. Phone call controls (Android shows them in the notification shade): hang up, mute.
+  // 3. Leaving the app shows a "Call still going" notification: tap to come back, or Hang up.
+  const hangUpRef = useRef(null);
+  useEffect(() => {
+    if (status !== 'live') return undefined;
+    let lock = null;
+    const keepAwake = async () => {
+      try { if (!document.hidden && 'wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); } catch { /* not allowed */ }
+    };
+    const ms = navigator.mediaSession;
+    const set = (action, fn) => { try { ms?.setActionHandler(action, fn); } catch { /* not supported here */ } };
+    if (ms && window.MediaMetadata) {
+      ms.metadata = new MediaMetadata({ title: 'Friendspace call', artist: 'Tap to return to the call', artwork: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }] });
+      set('hangup', () => hangUpRef.current?.());
+      set('togglemicrophone', () => apiRef.current?.executeCommand('toggleAudio'));
+      set('togglecamera', () => apiRef.current?.executeCommand('toggleVideo'));
+    }
+    const notifyLeft = async () => {
+      try {
+        if (Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification('Call still going', {
+          body: 'Tap to go back to your Friendspace call.',
+          tag: 'fs-call', renotify: false, silent: true, requireInteraction: true,
+          icon: '/icon-192.png', badge: '/badge-72.png',
+          data: { url: `/chats/${convId}/call` },
+          actions: [{ action: 'hangup', title: 'Hang up' }],
+        });
+      } catch { /* notifications not available */ }
+    };
+    const clearNotice = async () => {
+      try {
+        const reg = await navigator.serviceWorker?.ready;
+        (await reg?.getNotifications({ tag: 'fs-call' }))?.forEach((n) => n.close());
+      } catch { /* ignore */ }
+    };
+    const onVisible = () => {
+      if (document.hidden) notifyLeft();
+      else { clearNotice(); keepAwake(); }
+    };
+    const onSwMsg = (e) => { if (e.data?.type === 'fs-call-hangup') hangUpRef.current?.(); };
+    keepAwake();
+    document.addEventListener('visibilitychange', onVisible);
+    navigator.serviceWorker?.addEventListener('message', onSwMsg);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      navigator.serviceWorker?.removeEventListener('message', onSwMsg);
+      lock?.release().catch(() => {});
+      clearNotice();
+      if (ms) { ms.metadata = null; ['hangup', 'togglemicrophone', 'togglecamera'].forEach((a) => set(a, null)); }
+    };
+  }, [status, convId]);
+  useEffect(() => { try { navigator.mediaSession?.setMicrophoneActive?.(!muted); } catch { /* ignore */ } }, [muted]);
+
   const hangUp = () => {
     if (apiRef.current) apiRef.current.executeCommand('hangup');
     if (full) navigate(`/chats/${convId}`, { replace: true });
@@ -144,6 +211,8 @@ function CallHost({ call, onEnd }) {
     drag.current = null;
     if (d && !d.moved) navigate(`/chats/${convId}/call`);
   };
+
+  hangUpRef.current = hangUp;
 
   const miniStyle = !full && pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : undefined;
 

@@ -4,7 +4,7 @@
 //   and still shows its screens without internet. Photos, videos and data always come from the
 //   internet (they're private and change all the time), so nothing personal is stored here.
 
-const CACHE = 'friendspace-app-v1';
+const CACHE = 'friendspace-app-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/badge-72.png'];
 
 self.addEventListener('install', (event) => {
@@ -77,14 +77,21 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || '/', self.location.origin).href;
+  const data = event.notification.data || {};
+  const url = new URL(data.url || '/', self.location.origin).href;
   event.waitUntil(
     (async () => {
       const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const open = all.find((c) => c.url.startsWith(self.location.origin));
+      if (event.action === 'hangup') {
+        // "Hang up" button on the "call still going" notification
+        all.forEach((c) => c.postMessage({ type: 'fs-call-hangup' }));
+        return undefined;
+      }
       if (open) {
         await open.focus();
-        if ('navigate' in open) return open.navigate(url);
+        // Ask the open app to switch screens itself (no reload, so a running call keeps going)
+        open.postMessage({ type: 'fs-navigate', url: new URL(url).pathname + new URL(url).search });
         return undefined;
       }
       return self.clients.openWindow(url);
