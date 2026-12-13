@@ -58,6 +58,26 @@ function pickVideoMime() {
   return options.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
 }
 
+// ---------- Sound for video shrinking ----------
+// Phones only let a page make sound (even silently, for recording) after a tap. If the sound engine
+// starts later — after the video was picked and loaded — it can stay switched off and the reel is
+// recorded SILENT. So: call unlockAudio() at the start of the tap handler (Share / Add story),
+// before any `await`.
+let sharedAudio;
+export function unlockAudio() {
+  try {
+    sharedAudio ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (sharedAudio.state !== 'running') sharedAudio.resume().catch(() => {});
+  } catch { /* no Web Audio */ }
+  return sharedAudio;
+}
+
+async function audioReady(ctx) {
+  if (ctx.state === 'running') return true;
+  await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1200))]);
+  return ctx.state === 'running';
+}
+
 // Shrink a video in the browser: max `maxSeconds` long (longer clips are cut),
 // short side max `maxShort` px (720p), ~1.5 Mbit/s. Takes about as long as the clip plays.
 // Returns { blob, durationMs }. `onProgress(0..1)` reports progress.
@@ -85,19 +105,40 @@ export async function compressVideo(file, { maxSeconds = 15, maxShort = 720, bit
   canvas.height = h;
   const ctx = canvas.getContext('2d');
 
-  // Video picture from the canvas + sound routed silently through Web Audio.
+  // Video picture from the canvas. Sound: decoded straight from the original file and played
+  // (silently, into the recorder only) in step with the video. This works the same on iPhone and
+  // Android, unlike capturing the <video> element's sound, which iPhones often record as silence.
   const stream = canvas.captureStream(30);
-  let audioCtx;
-  try {
-    audioCtx = new AudioContext();
-    const src = audioCtx.createMediaElementSource(video);
-    const dest = audioCtx.createMediaStreamDestination();
-    src.connect(dest);
-    dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-    await audioCtx.resume();
-  } catch {
-    /* no sound track or not allowed: video only */
+  const audioCtx = unlockAudio();
+  let soundBuf = null;
+  let soundDest = null;
+  let soundSrc = null;
+  if (audioCtx) {
+    soundBuf = await file.arrayBuffer()
+      .then((b) => new Promise((ok, no) => audioCtx.decodeAudioData(b, ok, no)))
+      .catch(() => null); // no sound track in the video: record picture only
+    if (soundBuf) {
+      if (!(await audioReady(audioCtx))) {
+        URL.revokeObjectURL(url);
+        throw new Error("Your phone didn't allow sound yet. Tap the button again.");
+      }
+      soundDest = audioCtx.createMediaStreamDestination();
+      soundDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+    }
   }
+  video.muted = true; // the sound we record comes from soundBuf, so the phone stays quiet
+  const startSound = () => {
+    if (!soundBuf) return;
+    soundSrc = audioCtx.createBufferSource();
+    soundSrc.buffer = soundBuf;
+    soundSrc.connect(soundDest);
+    soundSrc.start(0, Math.min(video.currentTime, soundBuf.duration));
+  };
+  const stopSound = () => {
+    try { soundSrc?.stop(); } catch { /* already stopped */ }
+    soundSrc?.disconnect();
+    soundSrc = null;
+  };
 
   const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate, audioBitsPerSecond: 96_000 });
   const chunks = [];
@@ -113,6 +154,7 @@ export async function compressVideo(file, { maxSeconds = 15, maxShort = 720, bit
     finished = true;
     if (recorder.state !== 'inactive') recorder.stop();
     video.pause();
+    stopSound();
   };
   const draw = () => {
     if (finished || recorder.state !== 'recording') return;
@@ -124,15 +166,17 @@ export async function compressVideo(file, { maxSeconds = 15, maxShort = 720, bit
     if (finished) return;
     if (document.hidden) {
       video.pause();
+      stopSound();
       if (recorder.state === 'recording') recorder.pause();
     } else {
       if (recorder.state === 'paused') recorder.resume();
-      video.play().catch(() => {});
+      video.play().then(startSound).catch(() => {});
     }
   };
 
   recorder.start(250);
   await video.play();
+  startSound();
   document.addEventListener('visibilitychange', onVisibility);
   if (document.hidden) onVisibility();
   const timer = setInterval(draw, 1000 / 30);
@@ -141,7 +185,7 @@ export async function compressVideo(file, { maxSeconds = 15, maxShort = 720, bit
   await done;
   clearInterval(timer);
   document.removeEventListener('visibilitychange', onVisibility);
-  audioCtx?.close();
+  stopSound(); // the shared sound engine stays on for the next video
   URL.revokeObjectURL(url);
 
   const type = mime.split(';')[0];

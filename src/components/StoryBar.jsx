@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { postStory, useActiveStories } from '../lib/stories';
+import { unlockAudio } from '../lib/media';
 import StoryRing from './StoryRing';
 
 // Row of story circles at the top of Home. First circle = mine (tap + to add).
@@ -34,7 +35,7 @@ export default function StoryBar() {
         <div className="member-chip">
           <span className="my-story">
             <StoryRing profile={profile} story={mine} size={60} own />
-            <button type="button" className="story-add" onClick={() => fileRef.current.click()}
+            <button type="button" className="story-add" onClick={() => { unlockAudio(); fileRef.current.click(); }}
               disabled={!!status} aria-label="Add to your story">+</button>
           </span>
           <span className="small">Your story</span>

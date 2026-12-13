@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { postReel, REEL_MAX_SECONDS } from '../lib/reels';
+import { unlockAudio } from '../lib/media';
 import { ReelsIcon } from '../components/Icons';
 
 export default function NewReel() {
@@ -29,6 +30,7 @@ export default function NewReel() {
 
   async function share(e) {
     e.preventDefault();
+    unlockAudio(); // must happen during the tap, before any waiting, or the reel can end up silent
     if (!file) return;
     setError('');
     try {

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { createPost } from '../lib/posts';
 import { postStory } from '../lib/stories';
+import { unlockAudio } from '../lib/media';
 import { CloseIcon, ImageIcon } from '../components/Icons';
 
 const MAX = 10;
@@ -60,7 +61,7 @@ export default function NewPost() {
     <form className="page narrow stack" onSubmit={share}>
       <div className="page-head">
         <h2>New post</h2>
-        <button type="button" className="btn small" onClick={() => storyRef.current.click()} disabled={!!status}>
+        <button type="button" className="btn small" onClick={() => { unlockAudio(); storyRef.current.click(); }} disabled={!!status}>
           Add to story instead
         </button>
         <input ref={storyRef} type="file" accept="image/*,video/*" hidden onChange={addStory} />
