@@ -249,3 +249,36 @@ to anything else.
 
 > Calls need the secure https address for phones too (same as notifications), so test calls between
 > your PC (localhost) and an incognito window for now; phones work after Phase 7.
+
+## Phase 7 — install + putting it online (Cloudflare Pages via GitHub)
+
+**What changed in the app:** proper app icons (`node scripts/make-icons.mjs` redraws them), an **Install**
+banner on the home feed (iPhone: Share → Add to Home Screen instructions), the app opens instantly and
+works offline for its screens, less-used screens load only when opened, and a free GitHub timer
+(`.github/workflows/keep-supabase-awake.yml`) pokes Supabase every 3 days so it never pauses.
+
+### A. Put the code on GitHub (private)
+1. Make a free account at **github.com** (skip if you have one).
+2. Top right **+** → **New repository** → name `friendspace` → choose **Private** → don't tick any
+   "Add README/.gitignore/license" boxes → **Create repository**.
+3. Tell Claude the address it shows (like `https://github.com/YOURNAME/friendspace.git`); Claude pushes
+   the code. A GitHub sign-in window pops up once — sign in there.
+   (`.env` is never uploaded — it's in `.gitignore`.)
+
+### B. Put it online with Cloudflare Pages
+1. Make a free account at **dash.cloudflare.com** (no card needed for Pages).
+2. Left menu **Workers & Pages** → **Create** → **Pages** tab → **Connect to Git** → **GitHub** →
+   allow access to **only** the `friendspace` repository → pick it → **Begin setup**.
+3. Settings:
+   - Project name: `friendspace` (or any free name; it becomes `NAME.pages.dev`)
+   - Framework preset: **React (Vite)** — Build command `npm run build`, Build output directory `dist`
+   - **Environment variables** → add both (same values as your `.env`):
+     `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
+4. **Save and Deploy**. After ~1 minute you get `https://NAME.pages.dev` — that's the app for everyone.
+5. From now on every change pushed to GitHub goes live automatically in about a minute.
+
+### C. Share it
+Send friends the `https://NAME.pages.dev` link + the invite code. On phones:
+- **Android:** open the link in Chrome → tap **Install** on the banner (or ⋮ → *Install app*).
+- **iPhone:** open in **Safari** → Share → **Add to Home Screen** → open it from the home screen.
+Then ♡ → **Turn on notifications** on each phone. Calls and notifications now work on phones too.

@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { useChats } from '../lib/chats';
@@ -63,7 +64,9 @@ export default function Layout() {
         ))}
       </nav>
       <main className="content">
-        <Outlet />
+        <Suspense fallback={<div className="spinner" aria-label="Loading" />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

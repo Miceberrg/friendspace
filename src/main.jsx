@@ -20,10 +20,17 @@ function NotConfigured() {
   );
 }
 
-// Service worker: needed for push notifications (and, in Phase 7, installing + offline).
+// Service worker: push notifications, installing, fast/offline start.
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
+
+// Android / PC Chrome & Edge offer "install" once, early: keep that offer for the Install button.
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window.__installOffer = e;
+  window.dispatchEvent(new Event('fs-install-offer'));
+});
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

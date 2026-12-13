@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchFeed } from '../lib/posts';
 import StoryBar from '../components/StoryBar';
+import InstallBanner from '../components/InstallBanner';
 import PostCard from '../components/PostCard';
 
 // Home = stories on top, everyone's posts below (newest first, loads more as you scroll).
@@ -37,6 +38,7 @@ export default function Home() {
 
   return (
     <div className="page feed">
+      <InstallBanner />
       <StoryBar />
       {posts === null ? (
         <div className="spinner" />
