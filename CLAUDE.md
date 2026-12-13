@@ -199,3 +199,6 @@ In-app notification screen + push when installed.
 - @mentions: `src/components/Mentions.jsx` (MentionField suggestions, MentionText links). Migration 009 adds
   kind 'mention' + triggers on messages/posts/reels/comments; chat mentions only notify chat members; push
   skips chat mentions when the chat isn't muted (normal chat push covers it).
+- iPhone notch: everything pinned to the top uses `--safe-t` (env(safe-area-inset-top)) — see the "iPhone notch"
+  block at the end of styles.css. New top bars/overlays must add it too, or their buttons sit under the clock.
+- Migration 009 (mentions) applied and push function v2 deployed (call pushes: urgency high, TTL 60 s).

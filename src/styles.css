@@ -598,3 +598,17 @@ label.share-row input { flex: none; margin: 0; }
 .incoming-btn svg { width: 66px; height: 66px; padding: 18px; border-radius: 50%; box-sizing: border-box; }
 .incoming-btn.decline svg { background: #e5343a; transform: rotate(135deg); }
 .incoming-btn.accept svg { background: #22c55e; }
+
+/* =====================  iPhone notch / status bar  ===================== */
+/* The app draws under the iPhone status bar (viewport-fit=cover + black-translucent), so everything pinned to
+   the top must be pushed down by the notch height, or its buttons sit under the clock and can't be tapped.
+   env() is 0 on phones/PCs without a notch, so this changes nothing there. */
+:root { --safe-t: env(safe-area-inset-top, 0px); }
+.topbar { height: calc(52px + var(--safe-t)); padding-top: var(--safe-t); }
+.room-head { padding-top: calc(.4rem + var(--safe-t)); }
+.story-bars { top: calc(.5rem + var(--safe-t)); }
+.story-head { top: calc(1rem + var(--safe-t)); }
+.reels-head { padding-top: calc(.6rem + var(--safe-t)); }
+.reel-mute { top: calc(.6rem + var(--safe-t)); }
+.lightbox-close { top: calc(1rem + var(--safe-t)); }
+.call-head { padding-top: calc(.4rem + var(--safe-t)); }

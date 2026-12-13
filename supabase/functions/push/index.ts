@@ -117,7 +117,8 @@ Deno.serve(async (req) => {
       await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         JSON.stringify(payload),
-        { TTL: 60 * 60 * 24, urgency: "normal" },
+        // Calls: deliver right away, and drop after a minute (a late ring is useless).
+        payload?.call ? { TTL: 60, urgency: "high" } : { TTL: 60 * 60 * 24, urgency: "normal" },
       );
       sent++;
     } catch (err) {
