@@ -183,5 +183,6 @@ In-app notification screen + push when installed.
   (.env + Cloudflare build variable); GIF button hidden when unset. Rules: placeholder "Search KLIPY", keep
   result order, use media URLs as given (never re-host). `messages.gif` (migration 008, applied) stores the URL,
   check allows only https://*.klipy.com/; message body is 'GIF' so inbox/push previews say "GIF".
-  Response parsing in `src/lib/gifs.js` (data.data[], item.file.{sm,md}.{webp,gif}.url) is UNVERIFIED until
-  a real key exists — test it then.
+  Verified with the real key: results at data.data[], media at item.file.{hd,md,sm,xs}.{gif,webp,mp4,...}.url
+  on static.klipy.com; non-KLIPY gif URLs are refused by the DB. Key is in .env; owner must add it as a
+  Cloudflare build variable. Testing key = 100 requests/hour (free Production access lifts it).
