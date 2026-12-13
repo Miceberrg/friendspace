@@ -121,6 +121,8 @@ In-app notification screen + push when installed.
   `https://8x8.vc/<appId>/external_api.js`, prejoin off, deep-linking off. With start=1, after joining it
   posts a message `{body:'📞 Started a call', call:'voice'|'video'}` (column `messages.call`, migration 006)
   → normal chat push. ChatRoom shows a "Join call" button on call messages < 2 h old.
+- Owner decided to LEAVE ON the JaaS setting "Allow meeting participants to join unauthenticated"
+  (don't suggest changing it again).
 - Tested: 9 checks (non-members refused, JWT signature verifies with the uploaded key) + a real join via
   JaaS in the browser pane (mic/camera are blocked there, so audio wasn't tested).
 
