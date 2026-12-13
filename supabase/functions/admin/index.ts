@@ -60,7 +60,13 @@ Deno.serve(async (req) => {
         await admin.storage.from(bucket).remove(files.map((f) => `${userId}/${f.name}`));
       }
     }
-    // Deleting the login also deletes their profile (ON DELETE CASCADE).
+    // Chat photos live at "<conversation>/<user>/<file>", so find them via their messages.
+    const { data: imgs } = await admin
+      .from("messages").select("image_path").eq("sender_id", userId).not("image_path", "is", null);
+    if (imgs?.length) {
+      await admin.storage.from("chat-media").remove(imgs.map((m) => m.image_path as string));
+    }
+    // Deleting the login also deletes their profile, memberships and messages (ON DELETE CASCADE).
     const { error } = await admin.auth.admin.deleteUser(userId);
     if (error) return reply(400, { error: error.message });
     return reply(200, { ok: true });

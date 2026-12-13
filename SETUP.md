@@ -101,3 +101,28 @@ name is misspelled, or JWT verification is still ON for a function (step 4.5).
   add a free automatic "keep-alive" ping.)
 - Free limits: 500 MB database, 1 GB file storage, 5 GB bandwidth/month. Photos are shrunk in the
   browser before upload (profile pictures ≈ 30–80 KB each).
+
+---
+
+## Phase 2 — chats (Everyone, DMs, groups)
+
+**Setup:** nothing to click this time. The database changes
+(`supabase/migrations/002_phase2_chats.sql`) were applied and the `admin` function was updated
+through the Supabase connector.
+
+**How to test** (use two browser windows: your normal one + an incognito one logged in as a test friend):
+1. **Everyone chat.** Chats tab → *Everyone*. Send a message in one window. It should pop up in the
+   other window within a second, without refreshing.
+2. **Unread counts.** Leave the friend's window on the Home page and send a few messages. A red number
+   appears on their *Chats* tab and next to *Everyone*. Opening the chat clears it.
+3. **Photos.** Tap the picture icon next to the message box, pick a photo, send. Tap the photo to
+   see it full screen.
+4. **Replies.** Tap a message → *Reply* → write something. The reply shows the original message on top.
+5. **Delete.** Tap your own message → *Delete*. It disappears for both people.
+6. **DMs.** Open someone's profile → *Message* (or Chats → *New message*). Only you two can see it.
+7. **Groups.** Chats → *+ Group* → name, optional picture, tick people → *Create group*.
+   Tap the group name at the top for *Group info*: rename, change picture, add people, remove people,
+   leave. Someone who isn't in the group can't see it at all.
+8. **On a computer**, Enter sends and Shift+Enter makes a new line. **On a phone**, use the send arrow.
+
+The phone icon at the top of each chat is greyed out on purpose. Calls come in Phase 6.

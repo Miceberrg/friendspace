@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
+import { openDm } from '../lib/chats';
 import Avatar from '../components/Avatar';
 
 function formatBirthday(dateStr) {
@@ -13,6 +14,7 @@ function formatBirthday(dateStr) {
 export default function Profile() {
   const { username } = useParams();
   const { profile: me } = useAuth();
+  const navigate = useNavigate();
   const [person, setPerson] = useState(undefined);
   const [details, setDetails] = useState(null);
 
@@ -64,7 +66,18 @@ export default function Profile() {
         {isMe ? (
           <Link className="btn" to="/settings">Edit profile</Link>
         ) : (
-          <button className="btn" disabled title="Coming in Phase 2">Message</button>
+          <button
+            className="btn primary"
+            onClick={async () => {
+              try {
+                navigate(`/chats/${await openDm(person.id)}`);
+              } catch (err) {
+                alert(err.message);
+              }
+            }}
+          >
+            Message
+          </button>
         )}
       </div>
 

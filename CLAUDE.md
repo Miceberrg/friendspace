@@ -46,6 +46,12 @@ Private, Instagram-style app for a friend group (~20 people). App name is a plac
 - Gotcha: functions deployed from the dashboard editor get random URL slugs (e.g. `quick-task`);
   the app calls functions by slug, so deploy via the connector with name = slug.
 - Phase 1 is done and tested by the owner (signup works).
+- Phase 2 (chats) is built; migration 002 applied via connector; verified by an automated RLS/realtime
+  test (29 checks) with throwaway `zztest_*` users that were deleted afterwards. Always clean up test
+  users and orphan conversations after testing on the live project.
+- Chat model: `conversations` (kind everyone|group|dm) + `conversation_members` (role, last_read_at)
+  + `messages`. Inbox + unread via RPC `my_conversations()`. Chat files in private `chat-media`
+  bucket at `<conversation id>/<sender id>/<file>`.
 
 ## Messaging structure (Phase 2)
 1. Everyone space: one chat, every member automatically in it.

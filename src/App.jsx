@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './lib/auth';
+import { ChatsProvider } from './lib/chats';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -8,6 +9,11 @@ import Search from './pages/Search';
 import Profile from './pages/Profile';
 import EditProfile from './pages/EditProfile';
 import Admin from './pages/Admin';
+import Chats from './pages/Chats';
+import NewChat from './pages/NewChat';
+import NewGroup from './pages/NewGroup';
+import ChatRoom from './pages/ChatRoom';
+import GroupInfo from './pages/GroupInfo';
 
 export default function App() {
   const { session, profile, loading } = useAuth();
@@ -27,15 +33,22 @@ export default function App() {
   }
 
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<Home />} />
-        <Route path="search" element={<Search />} />
-        <Route path="u/:username" element={<Profile />} />
-        <Route path="settings" element={<EditProfile />} />
-        {profile?.is_admin && <Route path="admin" element={<Admin />} />}
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <ChatsProvider userId={profile.id}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="search" element={<Search />} />
+          <Route path="chats" element={<Chats />} />
+          <Route path="chats/new" element={<NewChat />} />
+          <Route path="chats/new-group" element={<NewGroup />} />
+          <Route path="chats/:id" element={<ChatRoom />} />
+          <Route path="chats/:id/info" element={<GroupInfo />} />
+          <Route path="u/:username" element={<Profile />} />
+          <Route path="settings" element={<EditProfile />} />
+          {profile?.is_admin && <Route path="admin" element={<Admin />} />}
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </ChatsProvider>
   );
 }

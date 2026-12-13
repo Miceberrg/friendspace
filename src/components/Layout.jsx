@@ -1,21 +1,37 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
+import { useChats } from '../lib/chats';
 import { APP_NAME } from '../config';
 import Avatar from './Avatar';
-import { HomeIcon, SearchIcon, ShieldIcon } from './Icons';
+import { ChatIcon, HomeIcon, SearchIcon, ShieldIcon } from './Icons';
 
 // Mobile: top bar + bottom tab bar. Desktop: left sidebar.
+// Inside a chat room on mobile, both bars hide so the chat gets the whole screen.
 export default function Layout() {
   const { profile } = useAuth();
+  const { totalUnread } = useChats();
+  const { pathname } = useLocation();
+  const inRoom = /^\/chats\/(?!new$|new-group$)[^/]+$/.test(pathname);
+
   const tabs = [
     { to: '/', label: 'Home', icon: <HomeIcon />, end: true },
     { to: '/search', label: 'Search', icon: <SearchIcon /> },
+    {
+      to: '/chats',
+      label: 'Chats',
+      icon: (
+        <span className="icon-badge">
+          <ChatIcon />
+          {totalUnread > 0 && <span className="count">{totalUnread > 99 ? '99+' : totalUnread}</span>}
+        </span>
+      ),
+    },
     ...(profile?.is_admin ? [{ to: '/admin', label: 'Admin', icon: <ShieldIcon /> }] : []),
     { to: `/u/${profile.username}`, label: 'Profile', icon: <Avatar profile={profile} size={26} /> },
   ];
 
   return (
-    <div className="shell">
+    <div className={`shell${inRoom ? ' in-room' : ''}`}>
       <header className="topbar">
         <span className="brand">{APP_NAME}</span>
       </header>

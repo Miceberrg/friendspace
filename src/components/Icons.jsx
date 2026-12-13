@@ -25,3 +25,30 @@ export const ShieldIcon = () => (
 export const BackIcon = () => (
   <svg {...base}><path d="M15 5l-7 7 7 7" /></svg>
 );
+export const ChatIcon = () => (
+  <svg {...base}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z" /></svg>
+);
+export const PhoneIcon = () => (
+  <svg {...base}><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" /></svg>
+);
+export const ImageIcon = () => (
+  <svg {...base}><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-5-5L5 21" /></svg>
+);
+export const SendIcon = () => (
+  <svg {...base}><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4z" /></svg>
+);
+export const InfoIcon = () => (
+  <svg {...base}><circle cx="12" cy="12" r="9" /><path d="M12 16v-4M12 8h.01" /></svg>
+);
+export const PlusIcon = () => (
+  <svg {...base}><path d="M12 5v14M5 12h14" /></svg>
+);
+export const CloseIcon = () => (
+  <svg {...base}><path d="M18 6 6 18M6 6l12 12" /></svg>
+);
+export const ReplyIcon = () => (
+  <svg {...base}><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 6 6v5" /></svg>
+);
+export const TrashIcon = () => (
+  <svg {...base}><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
+);

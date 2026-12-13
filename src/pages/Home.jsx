@@ -32,10 +32,11 @@ export default function Home() {
 
       <div className="card">
         <p><strong>{members.length}</strong> {members.length === 1 ? 'member' : 'members'} so far.</p>
-        <p className="muted">Chats, posts, stories and reels are coming in the next phases.</p>
-        {!profile.avatar_path && (
-          <Link className="btn" to="/settings">Add a profile picture</Link>
-        )}
+        <p className="muted">Posts, stories and reels are coming in the next phases.</p>
+        <div className="row-buttons">
+          <Link className="btn primary" to="/chats">Open chats</Link>
+          {!profile.avatar_path && <Link className="btn" to="/settings">Add a profile picture</Link>}
+        </div>
       </div>
     </div>
   );
