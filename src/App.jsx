@@ -14,6 +14,9 @@ import NewChat from './pages/NewChat';
 import NewGroup from './pages/NewGroup';
 import ChatRoom from './pages/ChatRoom';
 import GroupInfo from './pages/GroupInfo';
+import NewPost from './pages/NewPost';
+import PostPage from './pages/PostPage';
+import StoryViewer from './pages/StoryViewer';
 
 export default function App() {
   const { session, profile, loading } = useAuth();
@@ -38,6 +41,8 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="search" element={<Search />} />
+          <Route path="new" element={<NewPost />} />
+          <Route path="p/:id" element={<PostPage />} />
           <Route path="chats" element={<Chats />} />
           <Route path="chats/new" element={<NewChat />} />
           <Route path="chats/new-group" element={<NewGroup />} />
@@ -47,6 +52,8 @@ export default function App() {
           <Route path="settings" element={<EditProfile />} />
           {profile?.is_admin && <Route path="admin" element={<Admin />} />}
         </Route>
+        {/* Stories are full screen, outside the normal layout. */}
+        <Route path="stories/:userId" element={<StoryViewer />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </ChatsProvider>

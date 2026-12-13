@@ -52,3 +52,26 @@ export const ReplyIcon = () => (
 export const TrashIcon = () => (
   <svg {...base}><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
 );
+export const HeartIcon = ({ filled = false }) => (
+  <svg {...base} fill={filled ? 'currentColor' : 'none'}>
+    <path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.6 1.1 4.2 2.6h2C13.6 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z" />
+  </svg>
+);
+export const MoreIcon = () => (
+  <svg {...base}><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>
+);
+export const CreateIcon = () => (
+  <svg {...base}><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M12 8v8M8 12h8" /></svg>
+);
+export const EyeIcon = () => (
+  <svg {...base}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+);
+export const VolumeIcon = ({ muted = false }) => (
+  <svg {...base}>
+    <path d="M11 5 6 9H2v6h4l5 4z" />
+    {muted ? <path d="m23 9-6 6M17 9l6 6" /> : <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />}
+  </svg>
+);
+export const GridIcon = () => (
+  <svg {...base}><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /></svg>
+);

@@ -128,3 +128,33 @@ through the Supabase connector.
 9. **On a computer**, Enter sends and Shift+Enter makes a new line. **On a phone**, use the send arrow.
 
 The phone icon at the top of each chat is greyed out on purpose. Calls come in Phase 6.
+
+---
+
+## Phase 3 — photo posts and stories
+
+**Setup:** nothing to click. Database changes (`supabase/migrations/003_phase3_posts_stories.sql`),
+the new `cleanup-stories` function and the hourly cleanup schedule were set up through the connector.
+
+**How to test** (again, two windows: you + an incognito test friend):
+1. **Post photos.** Tap **Create** (the ➕ tab) → *Choose photos* (pick up to 10) → caption → *Share*.
+   The first photo is the cover. It shows on Home for everyone, newest first.
+2. **Swipe.** On a post with several photos, swipe left/right (on a computer use the ‹ › arrows).
+3. **Like.** Tap the heart, or double-tap the photo for the big heart. The friend's window shows the
+   count after a refresh.
+4. **Comment.** Tap the speech bubble → write → send. You can delete your own comments, comments on
+   your posts, and (as admin) any comment.
+5. **Delete a post.** Tap **⋯** on the post → *Delete post*. Its photos are deleted from storage too.
+6. **Profile grid.** Open a profile: their posts show as a 3-column grid.
+7. **Stories.** On Home tap the **+** on *Your story* → pick a photo or a video. Videos longer than
+   15 seconds are cut to 15 seconds and shrunk to 720p first (this takes about as long as the video,
+   so keep the page open).
+8. **Rings.** The friend now sees a colourful ring around your picture (story bar + your profile).
+   After they watch it, the ring turns grey for them.
+9. **Watching.** Tap right side = next, left side = back, press and hold = pause, ✕ = close.
+10. **Viewers.** Open your own story → *Viewers* shows who watched it and when.
+11. **24 hours.** Stories disappear after 24 hours automatically, and their files are deleted
+    every hour by the cleanup job, so they don't use up storage.
+
+**Admin:** on a phone, the Admin page is now under **Profile → Admin** (to keep the tab bar short).
+On a computer it's still in the sidebar.

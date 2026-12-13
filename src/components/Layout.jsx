@@ -3,7 +3,7 @@ import { useAuth } from '../lib/auth';
 import { useChats } from '../lib/chats';
 import { APP_NAME } from '../config';
 import Avatar from './Avatar';
-import { ChatIcon, HomeIcon, SearchIcon, ShieldIcon } from './Icons';
+import { ChatIcon, CreateIcon, HomeIcon, SearchIcon, ShieldIcon } from './Icons';
 
 // Mobile: top bar + bottom tab bar. Desktop: left sidebar.
 // Inside a chat room on mobile, both bars hide so the chat gets the whole screen.
@@ -16,6 +16,7 @@ export default function Layout() {
   const tabs = [
     { to: '/', label: 'Home', icon: <HomeIcon />, end: true },
     { to: '/search', label: 'Search', icon: <SearchIcon /> },
+    { to: '/new', label: 'Create', icon: <CreateIcon /> },
     {
       to: '/chats',
       label: 'Chats',
@@ -26,7 +27,8 @@ export default function Layout() {
         </span>
       ),
     },
-    ...(profile?.is_admin ? [{ to: '/admin', label: 'Admin', icon: <ShieldIcon /> }] : []),
+    // On phones the Admin page is reached from your profile, to keep the tab bar short.
+    ...(profile?.is_admin ? [{ to: '/admin', label: 'Admin', icon: <ShieldIcon />, desktopOnly: true }] : []),
     { to: `/u/${profile.username}`, label: 'Profile', icon: <Avatar profile={profile} size={26} /> },
   ];
 
@@ -38,7 +40,7 @@ export default function Layout() {
       <nav className="nav" aria-label="Main">
         <span className="brand nav-brand">{APP_NAME}</span>
         {tabs.map((t) => (
-          <NavLink key={t.to} to={t.to} end={t.end} className="nav-item">
+          <NavLink key={t.to} to={t.to} end={t.end} className={`nav-item${t.desktopOnly ? ' desktop-only' : ''}`}>
             {t.icon}
             <span className="nav-label">{t.label}</span>
           </NavLink>

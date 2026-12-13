@@ -20,7 +20,7 @@ function reply(status: number, body: Record<string, unknown>) {
 
 // Every storage bucket that may hold a member's files in a "<user id>/..." folder.
 // Add new buckets here as later phases create them.
-const USER_BUCKETS = ["avatars"];
+const USER_BUCKETS = ["avatars", "posts", "stories"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });

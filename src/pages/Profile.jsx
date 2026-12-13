@@ -3,7 +3,20 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { openDm } from '../lib/chats';
-import Avatar from '../components/Avatar';
+import { fetchFeed } from '../lib/posts';
+import { useActiveStories } from '../lib/stories';
+import { useSignedUrl } from '../lib/storage';
+import StoryRing from '../components/StoryRing';
+
+function GridTile({ post }) {
+  const url = useSignedUrl('posts', post.image_paths[0]);
+  return (
+    <Link to={`/p/${post.id}`} className="grid-tile" aria-label="Open post">
+      {url && <img src={url} alt="" loading="lazy" />}
+      {post.image_paths.length > 1 && <span className="multi">⧉</span>}
+    </Link>
+  );
+}
 
 function formatBirthday(dateStr) {
   // Show day + month only (not the year) for privacy and readability.
@@ -17,18 +30,27 @@ export default function Profile() {
   const navigate = useNavigate();
   const [person, setPerson] = useState(undefined);
   const [details, setDetails] = useState(null);
+  const [posts, setPosts] = useState(null);
+  const stories = useActiveStories();
 
   useEffect(() => {
     let alive = true;
     setPerson(undefined);
     setDetails(null);
+    setPosts(null);
     (async () => {
       const { data } = await supabase.from('profiles').select('*').eq('username', username).maybeSingle();
       if (!alive) return;
       setPerson(data ?? null);
       if (data) {
-        const { data: d } = await supabase.rpc('get_profile_details', { p_id: data.id });
-        if (alive) setDetails(d?.[0] ?? null);
+        const [{ data: d }, feed] = await Promise.all([
+          supabase.rpc('get_profile_details', { p_id: data.id }),
+          fetchFeed({ author: data.id, limit: 60 }),
+        ]);
+        if (alive) {
+          setDetails(d?.[0] ?? null);
+          setPosts(feed);
+        }
       }
     })();
     return () => {
@@ -46,10 +68,11 @@ export default function Profile() {
   return (
     <div className="page">
       <section className="profile-head">
-        <Avatar profile={p} size={96} />
+        <StoryRing profile={p} story={stories?.find((s) => s.author_id === p.id)} size={96} own={isMe} />
         <div className="profile-info">
           <h2>{p.display_name || p.username}</h2>
           <p className="muted">@{p.username}{p.is_admin && <span className="badge">admin</span>}</p>
+          {posts && <p className="small"><strong>{posts.length}</strong> {posts.length === 1 ? 'post' : 'posts'}</p>}
         </div>
       </section>
 
@@ -64,7 +87,10 @@ export default function Profile() {
 
       <div className="row-buttons">
         {isMe ? (
-          <Link className="btn" to="/settings">Edit profile</Link>
+          <>
+            <Link className="btn" to="/settings">Edit profile</Link>
+            {me.is_admin && <Link className="btn mobile-only" to="/admin">Admin</Link>}
+          </>
         ) : (
           <button
             className="btn primary"
@@ -81,7 +107,17 @@ export default function Profile() {
         )}
       </div>
 
-      <div className="empty-grid muted">Posts will show up here (Phase 3).</div>
+      {posts === null ? (
+        <div className="spinner" />
+      ) : posts.length === 0 ? (
+        <div className="empty-grid muted">
+          {isMe ? <>No posts yet. <Link to="/new">Share your first photo</Link></> : 'No posts yet.'}
+        </div>
+      ) : (
+        <div className="profile-grid">
+          {posts.map((post) => <GridTile key={post.id} post={post} />)}
+        </div>
+      )}
     </div>
   );
 }

@@ -52,6 +52,17 @@ Private, Instagram-style app for a friend group (~20 people). App name is a plac
 - Chat model: `conversations` (kind everyone|group|dm) + `conversation_members` (role, last_read_at)
   + `messages`. Inbox + unread via RPC `my_conversations()`. Chat files in private `chat-media`
   bucket at `<conversation id>/<sender id>/<file>`.
+- Phase 3 (posts + stories) built and tested (23 RLS checks + browser). Owner chose: up to 10
+  photos per post, 15 s video stories, owner + admin can delete posts/comments (post owner can delete
+  comments on their post). Posts: `posts` (image_paths[] in private `posts` bucket), `post_likes`,
+  `post_comments`; feed via RPC `get_feed()`. Stories: `stories` + `story_views`, ring data via
+  `active_stories()`; RLS hides stories past `expires_at`. pg_cron job `cleanup-expired-stories`
+  (hourly at :17) calls Edge Function `cleanup-stories` with `x-cron-secret` = app_settings.cron_secret,
+  which deletes expired rows AND files. Video shrinking = `compressVideo()` in src/lib/media.js
+  (canvas + MediaRecorder, 720p, ~1.5 Mbit/s, outputs mp4 where supported) — reuse for reels.
+- Owner decided: no PC-hosted storage. Revisit video storage (R2 / B2 / caps) at Phase 4.
+- Testing on live project: create `zztest_*` users via the signup function, remove their storage files
+  through the Storage API (SQL can't delete storage files), then delete the users with SQL.
 
 ## Messaging structure (Phase 2)
 1. Everyone space: one chat, every member automatically in it.
