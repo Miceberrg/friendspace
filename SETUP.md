@@ -123,6 +123,8 @@ through the Supabase connector.
 7. **Groups.** Chats → *+ Group* → name, optional picture, tick people → *Create group*.
    Tap the group name at the top for *Group info*: rename, change picture, add people, remove people,
    leave. Someone who isn't in the group can't see it at all.
-8. **On a computer**, Enter sends and Shift+Enter makes a new line. **On a phone**, use the send arrow.
+8. **Seen & typing.** Under your last message you see "Seen" (DM) or "Seen by …" (groups) once
+   the others open the chat. While someone writes, "… is typing" appears at the bottom.
+9. **On a computer**, Enter sends and Shift+Enter makes a new line. **On a phone**, use the send arrow.
 
 The phone icon at the top of each chat is greyed out on purpose. Calls come in Phase 6.

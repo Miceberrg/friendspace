@@ -38,6 +38,8 @@ export default function ChatRoom() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [lightbox, setLightbox] = useState(null);
+  const [reads, setReads] = useState({}); // user id -> when they last read this chat (for "Seen")
+  const [typing, setTyping] = useState({}); // user id -> true while they're typing
 
   const listRef = useRef(null);
   const fileRef = useRef(null);
@@ -45,6 +47,19 @@ export default function ChatRoom() {
   const nearBottom = useRef(true);
   const keepScroll = useRef(null); // used when loading older messages
   const readTimer = useRef(null);
+  const channelRef = useRef(null);
+  const lastTypingSent = useRef(0);
+  const typingTimers = useRef({});
+
+  const stopTyping = useCallback((uid) => {
+    clearTimeout(typingTimers.current[uid]);
+    setTyping((t) => {
+      if (!t[uid]) return t;
+      const next = { ...t };
+      delete next[uid];
+      return next;
+    });
+  }, []);
 
   const markRead = useCallback(() => {
     clearTimeout(readTimer.current);
@@ -55,10 +70,12 @@ export default function ChatRoom() {
   }, [id, refreshInbox]);
 
   const loadMembers = useCallback(async () => {
-    const { data } = await supabase.from('conversation_members').select('user_id').eq('conversation_id', id);
+    const { data } = await supabase
+      .from('conversation_members').select('user_id, last_read_at').eq('conversation_id', id);
     const ids = (data ?? []).map((m) => m.user_id);
     if (!ids.includes(me.id)) setConv(null); // I was removed from this group
     setMemberIds(ids);
+    setReads(Object.fromEntries((data ?? []).map((m) => [m.user_id, m.last_read_at])));
   }, [id, me.id]);
 
   const addMessage = useCallback((m) => {
@@ -102,6 +119,7 @@ export default function ChatRoom() {
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` },
         ({ new: m }) => {
           addMessage(m);
+          stopTyping(m.sender_id);
           if (m.sender_id !== me.id && document.visibilityState === 'visible') markRead();
         })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, ({ old }) => {
@@ -110,15 +128,38 @@ export default function ChatRoom() {
       .on('postgres_changes',
         { event: '*', schema: 'public', table: 'conversation_members', filter: `conversation_id=eq.${id}` },
         loadMembers)
+      // "is typing…" signals go straight between phones; nothing is saved in the database.
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        const uid = payload?.user_id;
+        if (!uid || uid === me.id) return;
+        setTyping((t) => (t[uid] ? t : { ...t, [uid]: true }));
+        clearTimeout(typingTimers.current[uid]);
+        typingTimers.current[uid] = setTimeout(() => stopTyping(uid), 4000);
+      })
       .subscribe();
+    channelRef.current = channel;
     const onVisible = () => document.visibilityState === 'visible' && markRead();
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       supabase.removeChannel(channel);
+      channelRef.current = null;
       document.removeEventListener('visibilitychange', onVisible);
       clearTimeout(readTimer.current);
+      Object.values(typingTimers.current).forEach(clearTimeout);
+      typingTimers.current = {};
+      setTyping({});
     };
-  }, [id, me.id, addMessage, markRead, loadMembers]);
+  }, [id, me.id, addMessage, markRead, loadMembers, stopTyping]);
+
+  // Tell the others I'm typing (at most every 2.5 seconds).
+  function onTextChange(e) {
+    setText(e.target.value);
+    const now = Date.now();
+    if (e.target.value && now - lastTypingSent.current > 2500 && channelRef.current) {
+      lastTypingSent.current = now;
+      channelRef.current.send({ type: 'broadcast', event: 'typing', payload: { user_id: me.id } });
+    }
+  }
 
   // Scrolling: stay at the bottom for new messages, keep position when loading older ones.
   useLayoutEffect(() => {
@@ -130,7 +171,7 @@ export default function ChatRoom() {
     } else if (nearBottom.current) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [messages, conv]);
+  }, [messages, conv, typing, reads]);
 
   function onScroll() {
     const el = listRef.current;
@@ -214,6 +255,30 @@ export default function ChatRoom() {
   const showNames = conv.kind !== 'dm';
   const byId = Object.fromEntries(messages.map((m) => [m.id, m]));
   const nameOf = (uid) => (uid === me.id ? 'You' : people[uid]?.display_name || people[uid]?.username || 'Former member');
+  const firstName = (uid) => nameOf(uid).split(' ')[0];
+
+  // "Seen" goes under my most recent message, if it is the last message in the chat.
+  const lastMsg = messages[messages.length - 1];
+  let seenLabel = '';
+  if (lastMsg && lastMsg.sender_id === me.id) {
+    const seenBy = memberIds.filter(
+      (uid) => uid !== me.id && reads[uid] && new Date(reads[uid]) >= new Date(lastMsg.created_at),
+    );
+    if (conv.kind === 'dm') seenLabel = seenBy.length ? 'Seen' : '';
+    else if (seenBy.length && seenBy.length === memberIds.length - 1) seenLabel = 'Seen by everyone';
+    else if (seenBy.length) {
+      const names = seenBy.slice(0, 3).map(firstName).join(', ');
+      seenLabel = `Seen by ${names}${seenBy.length > 3 ? ` +${seenBy.length - 3}` : ''}`;
+    }
+  }
+
+  const typingIds = Object.keys(typing).filter((uid) => memberIds.includes(uid));
+  const typingLabel =
+    typingIds.length === 0 ? '' :
+    conv.kind === 'dm' ? 'typing…' :
+    typingIds.length === 1 ? `${firstName(typingIds[0])} is typing…` :
+    typingIds.length === 2 ? `${firstName(typingIds[0])} and ${firstName(typingIds[1])} are typing…` :
+    'Several people are typing…';
 
   return (
     <div className="room">
@@ -278,11 +343,17 @@ export default function ChatRoom() {
                       {mine && <button className="btn small danger" onClick={() => remove(m)}><TrashIcon /> Delete</button>}
                     </div>
                   )}
+                  {m === lastMsg && seenLabel && <span className="msg-seen">{seenLabel}</span>}
                 </div>
               </div>
             </div>
           );
         })}
+        {typingLabel && (
+          <div className="typing" aria-live="polite">
+            <span className="dots"><i /><i /><i /></span> {typingLabel}
+          </div>
+        )}
       </div>
 
       <form className="composer" onSubmit={send}>
@@ -310,7 +381,7 @@ export default function ChatRoom() {
             ref={inputRef}
             rows={1}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={onTextChange}
             onKeyDown={onKeyDown}
             placeholder="Message…"
             maxLength={4000}
