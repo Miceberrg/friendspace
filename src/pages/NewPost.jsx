@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth';
 import { createPost } from '../lib/posts';
 import { postStory } from '../lib/stories';
 import { unlockAudio } from '../lib/media';
+import { MentionField } from '../components/Mentions';
 import { CloseIcon, ImageIcon } from '../components/Icons';
 
 const MAX = 10;
@@ -92,7 +93,7 @@ export default function NewPost() {
 
       <label>
         Caption
-        <textarea value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2200} rows={3}
+        <MentionField as="textarea" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2200} rows={3}
           placeholder="Write a caption…" />
       </label>
 

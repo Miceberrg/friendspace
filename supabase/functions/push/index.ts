@@ -62,7 +62,15 @@ Deno.serve(async (req) => {
       group_add: [`${who} added you to ${n.conv?.name ?? "a group"}`, `/chats/${n.conversation_id}`],
       story_view: [`${who} viewed your story`, `/notifications`],
       birthday: [`It's ${who}'s birthday today 🎂`, `/u/${n.actor?.username ?? ""}`],
+      mention: [`${who} mentioned you${n.conv?.name ? ` in ${n.conv.name}` : ""}: ${n.snippet ?? ""}`,
+        n.conversation_id ? `/chats/${n.conversation_id}` : n.post_id ? `/p/${n.post_id}` : `/reels/${n.reel_id}`],
     };
+    // A mention in a chat you haven't muted already buzzes as a normal chat message — don't buzz twice.
+    if (n.kind === "mention" && n.conversation_id) {
+      const { data: cm } = await db.from("conversation_members").select("muted")
+        .eq("conversation_id", n.conversation_id).eq("user_id", n.user_id).maybeSingle();
+      if (cm && !cm.muted) return json(200, { skipped: "chat push covers it" });
+    }
     const [text, url] = texts[n.kind] ?? [`${who} did something`, "/notifications"];
     recipients = [n.user_id];
     payload = { title: "Friendspace", body: text, url, tag: `n-${n.kind}-${n.post_id ?? n.reel_id ?? n.story_id ?? n.id}` };

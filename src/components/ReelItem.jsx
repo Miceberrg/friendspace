@@ -7,6 +7,7 @@ import { useSignedUrl } from '../lib/storage';
 import { deleteReel, setReelLiked, shareReel } from '../lib/reels';
 import { timeAgo } from '../lib/format';
 import Avatar, { ConvAvatar } from './Avatar';
+import { MentionField, MentionText } from './Mentions';
 import { ChatIcon, CloseIcon, HeartIcon, MoreIcon, SendIcon, ShareIcon, VolumeIcon } from './Icons';
 
 // One full-screen reel. `url` is the video link (only given to reels near the screen,
@@ -105,7 +106,7 @@ export default function ReelItem({ reel, url, active, muted, onToggleMute, onDel
         </Link>
         {reel.caption && (
           <p className={`reel-caption${expanded ? ' open' : ''}`} onClick={() => setExpanded((x) => !x)}>
-            {reel.caption}
+            <MentionText text={reel.caption} />
           </p>
         )}
         {error && <p className="error small">{error}</p>}
@@ -182,7 +183,7 @@ function CommentsSheet({ reel, onClose, onCount }) {
           <li key={c.id} className="comment">
             <Link to={`/u/${c.profiles.username}`}><Avatar profile={c.profiles} size={32} /></Link>
             <div className="grow">
-              <p className="comment-text"><strong>{c.profiles.username}</strong> {c.body}</p>
+              <p className="comment-text"><strong>{c.profiles.username}</strong> <MentionText text={c.body} /></p>
               <span className="muted small">{timeAgo(c.created_at)}</span>
               {canDelete(c) && <button className="link-btn small" onClick={() => remove(c)}>Delete</button>}
             </div>
@@ -191,7 +192,7 @@ function CommentsSheet({ reel, onClose, onCount }) {
       </ul>
       {error && <p className="error small">{error}</p>}
       <form className="comment-form" onSubmit={send}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a comment…" maxLength={1000}
+        <MentionField className="grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a comment…" maxLength={1000}
           aria-label="Add a comment" />
         <button className="icon-btn send" disabled={busy || !text.trim()} aria-label="Post comment"><SendIcon /></button>
       </form>

@@ -7,6 +7,7 @@ import { timeAgo } from '../lib/format';
 import PostCard from '../components/PostCard';
 import Avatar from '../components/Avatar';
 import { SendIcon } from '../components/Icons';
+import { MentionField, MentionText } from '../components/Mentions';
 
 // One post with all its comments.
 export default function PostPage() {
@@ -71,7 +72,7 @@ export default function PostPage() {
               <Link to={`/u/${c.profiles.username}`}><Avatar profile={c.profiles} size={32} /></Link>
               <div className="grow">
                 <p className="comment-text">
-                  <Link to={`/u/${c.profiles.username}`}><strong>{c.profiles.username}</strong></Link> {c.body}
+                  <Link to={`/u/${c.profiles.username}`}><strong>{c.profiles.username}</strong></Link> <MentionText text={c.body} />
                 </p>
                 <span className="muted small">{timeAgo(c.created_at)}</span>
                 {canDelete(c) && (
@@ -84,7 +85,7 @@ export default function PostPage() {
         {error && <p className="error small">{error}</p>}
         <form className="comment-form" onSubmit={send}>
           <Avatar profile={me} size={32} />
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a comment…" maxLength={1000}
+          <MentionField className="grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a comment…" maxLength={1000}
             aria-label="Add a comment" />
           <button className="icon-btn send" disabled={busy || !text.trim()} aria-label="Post comment"><SendIcon /></button>
         </form>

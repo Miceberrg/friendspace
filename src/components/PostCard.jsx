@@ -5,6 +5,7 @@ import { useSignedUrl } from '../lib/storage';
 import { deletePost, setLiked } from '../lib/posts';
 import { timeAgo } from '../lib/format';
 import Avatar from './Avatar';
+import { MentionText } from './Mentions';
 import { ChatIcon, HeartIcon, MoreIcon } from './Icons';
 
 function Slide({ path, aspect }) {
@@ -118,7 +119,7 @@ export default function PostCard({ post, onDeleted, showCommentsLink = true }) {
       <div className="post-body">
         {likes > 0 && <p className="small"><strong>{likes} {likes === 1 ? 'like' : 'likes'}</strong></p>}
         {post.caption && (
-          <p className="caption"><Link to={`/u/${post.username}`}><strong>{post.username}</strong></Link> {post.caption}</p>
+          <p className="caption"><Link to={`/u/${post.username}`}><strong>{post.username}</strong></Link> <MentionText text={post.caption} /></p>
         )}
         {showCommentsLink && post.comment_count > 0 && (
           <Link to={`/p/${post.id}`} className="muted small">

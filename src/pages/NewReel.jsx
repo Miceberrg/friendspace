@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { postReel, REEL_MAX_SECONDS } from '../lib/reels';
 import { unlockAudio } from '../lib/media';
+import { MentionField } from '../components/Mentions';
 import { ReelsIcon } from '../components/Icons';
 
 export default function NewReel() {
@@ -64,7 +65,7 @@ export default function NewReel() {
 
       <label className="field">
         <span>Caption</span>
-        <textarea value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2200} rows={3}
+        <MentionField as="textarea" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2200} rows={3}
           placeholder="Write a caption…" disabled={!!status} />
       </label>
 

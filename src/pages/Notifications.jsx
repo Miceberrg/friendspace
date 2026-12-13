@@ -44,6 +44,8 @@ function describe(n) {
     case 'reel_share': return [<>{who} shared your reel.</>, `/reels/${n.reel_id}`];
     case 'group_add': return [<>{who} added you to <strong>{n.conv?.name ?? 'a group'}</strong>.</>, `/chats/${n.conversation_id}`];
     case 'story_view': return [<>{who} viewed your story.</>, `/stories/${n.user_id}`];
+    case 'mention': return [<>{who} mentioned you{n.conv?.name ? <> in <strong>{n.conv.name}</strong></> : null}: {n.snippet}</>,
+      n.conversation_id ? `/chats/${n.conversation_id}` : n.post_id ? `/p/${n.post_id}` : `/reels/${n.reel_id}`];
     case 'birthday': return [<>It's <strong>{n.actor?.display_name || n.actor?.username}</strong>'s birthday today 🎂</>, `/u/${n.actor?.username}`];
     default: return [who, '/'];
   }

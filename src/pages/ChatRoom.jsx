@@ -8,6 +8,7 @@ import { clockTime, dayLabel } from '../lib/format';
 import Avatar, { ConvAvatar } from '../components/Avatar';
 import { BackIcon, BellIcon, CloseIcon, GifIcon, ImageIcon, InfoIcon, PhoneIcon, VideoIcon, ReplyIcon, SendIcon, TrashIcon } from '../components/Icons';
 import GifPicker from '../components/GifPicker';
+import { MentionField, MentionText } from '../components/Mentions';
 import { gifsEnabled } from '../lib/gifs';
 
 const PAGE = 50;
@@ -389,7 +390,7 @@ export default function ChatRoom() {
                     {m.image_path && <ChatImage path={m.image_path} onOpen={setLightbox} />}
                     {m.shared && <SharedReel reelId={m.reel_id} />}
                     {m.gif && <img className="msg-gif" src={m.gif} alt="GIF" loading="lazy" />}
-                    {m.body && !m.gif && <p className="msg-text">{m.body}</p>}
+                    {m.body && !m.gif && <p className="msg-text"><MentionText text={m.body} /></p>}
                     {m.call && Date.now() - new Date(m.created_at).getTime() < 2 * 60 * 60 * 1000 && (
                       <Link className="btn small primary call-join" to={`/chats/${id}/call${m.call === 'video' ? '?video=1' : ''}`}
                         onClick={(e) => e.stopPropagation()}>
@@ -444,7 +445,10 @@ export default function ChatRoom() {
           {gifsEnabled && (
             <button type="button" className={`icon-btn${gifOpen ? ' active' : ''}`} onClick={() => setGifOpen((o) => !o)} aria-label="GIFs"><GifIcon /></button>
           )}
-          <textarea
+          <MentionField
+            as="textarea"
+            className="grow"
+            only={memberIds}
             ref={inputRef}
             rows={1}
             value={text}
