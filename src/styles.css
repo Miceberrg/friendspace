@@ -582,3 +582,19 @@ label.share-row input { flex: none; margin: 0; }
   background: none; color: inherit; text-align: left; cursor: pointer;
 }
 .mention-list button.active, .mention-list button:hover { background: rgba(255,255,255,.08); }
+
+/* =====================  Incoming call  ===================== */
+.incoming-call {
+  position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; justify-content: space-between;
+  align-items: center; padding: 18vh 1.5rem calc(10vh + env(safe-area-inset-bottom)); color: #fff;
+  background: radial-gradient(circle at 50% 30%, #3a2a5c, #0b0b0f 70%);
+}
+.incoming-top { display: flex; flex-direction: column; align-items: center; gap: .6rem; text-align: center; }
+.incoming-top h2 { margin: .4rem 0 0; font-size: 1.6rem; }
+.incoming-top .avatar { animation: incoming-pulse 1.6s ease-in-out infinite; }
+@keyframes incoming-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,.35); } 50% { box-shadow: 0 0 0 18px rgba(255,255,255,0); } }
+.incoming-actions { display: flex; gap: 4.5rem; }
+.incoming-btn { display: flex; flex-direction: column; align-items: center; gap: .5rem; background: none; border: 0; color: #fff; font-size: .85rem; cursor: pointer; }
+.incoming-btn svg { width: 66px; height: 66px; padding: 18px; border-radius: 50%; box-sizing: border-box; }
+.incoming-btn.decline svg { background: #e5343a; transform: rotate(135deg); }
+.incoming-btn.accept svg { background: #22c55e; }

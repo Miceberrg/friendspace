@@ -2,7 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { callFunction, supabase } from './supabase';
 import { useAuth } from './auth';
-import { BackIcon, CloseIcon, MicIcon, MicOffIcon, PhoneIcon } from '../components/Icons';
+import { BackIcon, CloseIcon, MicIcon, MicOffIcon, PhoneIcon, VideoIcon } from '../components/Icons';
+import Avatar from '../components/Avatar';
+import { ring, ringback } from './ringtone';
+import { unlockAudio } from './media';
 
 // One call at a time, kept alive above every screen (like Instagram):
 // - on /chats/:id/call it fills the screen;
@@ -45,9 +48,51 @@ export function CallProvider({ children }) {
     setCall((cur) => (cur?.convId === convId ? cur : { convId, video, start, key: Date.now() }));
   }, []);
   const endCall = useCallback(() => setCall(null), []);
+
+  // ----- Incoming calls: someone posts a "Started a call" message in one of my chats -----
+  const { profile: me } = useAuth();
+  const [incoming, setIncoming] = useState(null); // { convId, video, who, avatar, title }
+  const dismissIncoming = useCallback(() => setIncoming(null), []);
+  const callRef = useRef(call);
+  callRef.current = call;
+  useEffect(() => {
+    // Phones only allow sound after a tap: switch the sound engine on at the first tap, so a
+    // later incoming call can ring.
+    const unlock = () => unlockAudio();
+    window.addEventListener('pointerdown', unlock, { once: true, capture: true });
+    return () => window.removeEventListener('pointerdown', unlock, { capture: true });
+  }, []);
+  useEffect(() => {
+    if (!me?.id) return undefined;
+    const channel = supabase.channel(`calls:${me.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async ({ new: m }) => {
+        if (!m.call || m.sender_id === me.id) return;
+        if (Date.now() - new Date(m.created_at).getTime() > 60_000) return;
+        if (callRef.current?.convId === m.conversation_id) return; // already in that call
+        const [{ data: cm }, { data: conv }, { data: who }] = await Promise.all([
+          supabase.from('conversation_members').select('muted').eq('conversation_id', m.conversation_id).eq('user_id', me.id).maybeSingle(),
+          supabase.from('conversations').select('kind, name').eq('id', m.conversation_id).maybeSingle(),
+          supabase.from('profiles').select('username, display_name, avatar_path').eq('id', m.sender_id).maybeSingle(),
+        ]);
+        if (!cm || cm.muted) return; // muted chats don't ring
+        const whoName = who?.display_name || who?.username || 'Someone';
+        setIncoming({
+          convId: m.conversation_id,
+          video: m.call === 'video',
+          who: whoName,
+          avatar: who?.avatar_path,
+          title: conv?.kind === 'dm' ? whoName : conv?.kind === 'everyone' ? 'Everyone' : conv?.name || 'Group',
+          group: conv?.kind !== 'dm',
+        });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [me?.id]);
+
   return (
     <CallCtx.Provider value={{ call, openCall, endCall }}>
       {children}
+      {incoming && !call && <IncomingCall info={incoming} onDone={dismissIncoming} />}
       {call && <CallHost key={call.key} call={call} onEnd={endCall} />}
     </CallCtx.Provider>
   );
@@ -69,6 +114,7 @@ function CallHost({ call, onEnd }) {
 
   const fullRef = useRef(full);
   fullRef.current = full;
+  const stopRingRef = useRef(null);
   // navigate/onEnd change identity on every screen change; keep them in refs so the call never restarts.
   const navRef = useRef(navigate);
   navRef.current = navigate;
@@ -106,6 +152,12 @@ function CallHost({ call, onEnd }) {
         apiRef.current = api;
         api.addListener('videoConferenceJoined', async () => {
           setStatus('live');
+          // Caller hears a soft ringback until someone else joins (max 45 s).
+          if (start && (api.getNumberOfParticipants?.() ?? 1) <= 1) {
+            const stop = ringback();
+            stopRingRef.current = stop;
+            setTimeout(() => { if (stopRingRef.current === stop) { stop(); stopRingRef.current = null; } }, 45_000);
+          }
           if (start) {
             await supabase.from('messages').insert({
               conversation_id: convId, sender_id: me.id,
@@ -114,6 +166,7 @@ function CallHost({ call, onEnd }) {
             });
           }
         });
+        api.addListener('participantJoined', () => { stopRingRef.current?.(); stopRingRef.current = null; });
         api.addListener('audioMuteStatusChanged', ({ muted: m }) => setMuted(m));
         api.addListener('readyToClose', () => {
           if (fullRef.current) navRef.current(`/chats/${convId}`, { replace: true });
@@ -123,7 +176,11 @@ function CallHost({ call, onEnd }) {
         if (!gone) { setError(err.message); setStatus('error'); }
       }
     })();
-    return () => { gone = true; apiRef.current?.dispose(); apiRef.current = null; };
+    return () => {
+      gone = true;
+      stopRingRef.current?.(); stopRingRef.current = null;
+      apiRef.current?.dispose(); apiRef.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- start once per call (see refs above)
   }, [convId]);
 
@@ -250,6 +307,39 @@ function CallHost({ call, onEnd }) {
           {status === 'error' && <button className="call-mini-close" onClick={hangUp} aria-label="Close"><CloseIcon /></button>}
         </>
       )}
+    </div>
+  );
+}
+
+// Full-screen "Incoming call" with ringtone. Rings for 40 s, then gives up quietly.
+function IncomingCall({ info, onDone }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const stop = ring();
+    const t = setTimeout(onDone, 40_000);
+    return () => { stop(); clearTimeout(t); };
+  }, [onDone]);
+  const accept = () => {
+    onDone();
+    navigate(`/chats/${info.convId}/call${info.video ? '?video=1' : ''}`);
+  };
+  return (
+    <div className="incoming-call" role="dialog" aria-label="Incoming call">
+      <div className="incoming-top">
+        <Avatar path={info.avatar} name={info.who} size={96} />
+        <h2>{info.title}</h2>
+        <p className="muted">
+          {info.group ? `${info.who} started a ${info.video ? 'video' : 'voice'} call` : `Incoming ${info.video ? 'video' : 'voice'} call…`}
+        </p>
+      </div>
+      <div className="incoming-actions">
+        <button type="button" className="incoming-btn decline" onClick={onDone} aria-label="Decline">
+          <PhoneIcon /><span>Decline</span>
+        </button>
+        <button type="button" className="incoming-btn accept" onClick={accept} aria-label="Accept">
+          {info.video ? <VideoIcon /> : <PhoneIcon />}<span>Accept</span>
+        </button>
+      </div>
     </div>
   );
 }

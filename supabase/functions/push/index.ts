@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
 
   const name = (p?: { display_name?: string; username?: string } | null) => p?.display_name || p?.username || "Someone";
   let recipients: string[] = [];
-  let payload: { title: string; body: string; url: string; tag: string } | null = null;
+  let payload: { title: string; body: string; url: string; tag: string; call?: boolean } | null = null;
 
   // ---------- an in-app notification ----------
   if (body.notification_id) {
@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
   // ---------- a chat message ----------
   if (body.message_id) {
     const { data: m } = await db.from("messages")
-      .select("id, conversation_id, sender_id, body, image_path, shared, sender:profiles(username, display_name), conv:conversations(kind, name)")
+      .select("id, conversation_id, sender_id, body, image_path, shared, call, sender:profiles(username, display_name), conv:conversations(kind, name)")
       .eq("id", body.message_id).maybeSingle();
     if (!m) return json(200, { skipped: "gone" });
     const { data: members } = await db.from("conversation_members").select("user_id")
@@ -94,6 +94,17 @@ Deno.serve(async (req) => {
       url: `/chats/${m.conversation_id}`,
       tag: `chat-${m.conversation_id}`,
     };
+    // A call: ring like a phone call (long vibration, stays on screen, Join / Decline buttons).
+    if (m.call) {
+      const kind = m.call === "video" ? "video call" : "voice call";
+      payload = {
+        title: m.conv?.kind === "dm" ? `📞 ${who}` : `📞 ${title}`,
+        body: m.conv?.kind === "dm" ? `Incoming ${kind}…` : `${who} started a ${kind}`,
+        url: `/chats/${m.conversation_id}/call${m.call === "video" ? "?video=1" : ""}`,
+        tag: `call-${m.conversation_id}`,
+        call: true,
+      } as typeof payload;
+    }
   }
 
   if (!payload || !recipients.length) return json(200, { sent: 0 });

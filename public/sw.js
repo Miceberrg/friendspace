@@ -4,7 +4,7 @@
 //   and still shows its screens without internet. Photos, videos and data always come from the
 //   internet (they're private and change all the time), so nothing personal is stored here.
 
-const CACHE = 'friendspace-app-v2';
+const CACHE = 'friendspace-app-v3';
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/badge-72.png'];
 
 self.addEventListener('install', (event) => {
@@ -63,15 +63,30 @@ self.addEventListener('push', (event) => {
     data = { body: event.data ? event.data.text() : '' };
   }
   const title = data.title || 'Friendspace';
+  const call = data.call
+    ? { // incoming call: long ring-style vibration, stays until answered, Join / Decline buttons
+        requireInteraction: true,
+        vibrate: [700, 300, 700, 300, 700, 300, 700, 300, 700],
+        actions: [{ action: 'join', title: 'Join' }, { action: 'decline', title: 'Decline' }],
+      }
+    : {};
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: data.body || '',
-      icon: '/icon-192.png',
-      badge: '/badge-72.png',
-      tag: data.tag,
-      renotify: !!data.tag,
-      data: { url: data.url || '/' },
-    }),
+    (async () => {
+      // If the app is open on screen, it rings by itself (incoming-call screen) — skip the pop-up.
+      if (data.call) {
+        const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        if (all.some((c) => c.visibilityState === 'visible')) return;
+      }
+      await self.registration.showNotification(title, {
+        body: data.body || '',
+        icon: '/icon-192.png',
+        badge: '/badge-72.png',
+        tag: data.tag,
+        renotify: !!data.tag,
+        data: { url: data.url || '/' },
+        ...call,
+      });
+    })(),
   );
 });
 
@@ -83,6 +98,7 @@ self.addEventListener('notificationclick', (event) => {
     (async () => {
       const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const open = all.find((c) => c.url.startsWith(self.location.origin));
+      if (event.action === 'decline') return undefined;
       if (event.action === 'hangup') {
         // "Hang up" button on the "call still going" notification
         all.forEach((c) => c.postMessage({ type: 'fs-call-hangup' }));
