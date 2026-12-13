@@ -612,3 +612,8 @@ label.share-row input { flex: none; margin: 0; }
 .reel-mute { top: calc(.6rem + var(--safe-t)); }
 .lightbox-close { top: calc(1rem + var(--safe-t)); }
 .call-head { padding-top: calc(.4rem + var(--safe-t)); }
+
+/* Floating call window (picture-in-picture) */
+.pip-source { position: fixed; width: 2px; height: 2px; opacity: 0; pointer-events: none; left: 0; top: 0; }
+.call-float { margin-left: auto; background: rgba(255,255,255,.15); color: #fff; border-color: transparent; }
+.call-hint + .call-float { margin-left: .5rem; }

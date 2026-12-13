@@ -189,6 +189,64 @@ function CallHost({ call, onEnd }) {
   // 2. Phone call controls (Android shows them in the notification shade): hang up, mute.
   // 3. Leaving the app shows a "Call still going" notification: tap to come back, or Hang up.
   const hangUpRef = useRef(null);
+
+  // ----- Floating window (picture-in-picture) -----
+  // Android only lets an app keep the MICROPHONE while it is on screen. A browser page in the
+  // background still plays sound but its mic is muted. In picture-in-picture the app stays "on
+  // screen" as a small floating window over other apps, so the mic keeps working (like WhatsApp/Meet).
+  // The call itself is inside the 8x8 frame, which we can't float, so we float our own little
+  // "On a call" card (a canvas drawn every second) instead. Tapping it brings you back.
+  const pipVideoRef = useRef(null);
+  const pipCanvasRef = useRef(null);
+  const startedAt = useRef(Date.now());
+  const pipSupported = typeof document !== 'undefined' && document.pictureInPictureEnabled;
+  useEffect(() => {
+    if (!pipSupported || status !== 'live') return undefined;
+    const canvas = document.createElement('canvas');
+    canvas.width = 480; canvas.height = 270;
+    pipCanvasRef.current = canvas;
+    const g = canvas.getContext('2d');
+    const draw = () => {
+      const secs = Math.floor((Date.now() - startedAt.current) / 1000);
+      const grad = g.createLinearGradient(0, 0, 480, 270);
+      grad.addColorStop(0, '#3a2a5c'); grad.addColorStop(1, '#0b0b0f');
+      g.fillStyle = grad; g.fillRect(0, 0, 480, 270);
+      g.fillStyle = '#fff'; g.textAlign = 'center';
+      g.font = 'bold 34px sans-serif'; g.fillText('📞 On a call', 240, 105);
+      g.font = '30px sans-serif';
+      g.fillText(`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, 240, 155);
+      g.fillStyle = '#bbb'; g.font = '22px sans-serif'; g.fillText('Friendspace · tap to go back', 240, 215);
+    };
+    draw();
+    const timer = setInterval(draw, 1000);
+    const v = pipVideoRef.current;
+    if (v) {
+      v.srcObject = canvas.captureStream(2);
+      v.play().catch(() => {});
+    }
+    return () => {
+      clearInterval(timer);
+      if (document.pictureInPictureElement === v) document.exitPictureInPicture().catch(() => {});
+      if (v) v.srcObject = null;
+    };
+  }, [status, pipSupported]);
+  const enterPip = useCallback(async () => {
+    const v = pipVideoRef.current;
+    if (!v || document.pictureInPictureElement) return;
+    try {
+      if (v.paused) await v.play();
+      await v.requestPictureInPicture();
+    } catch { /* not allowed right now */ }
+  }, []);
+  // Tapping the floating window brings you back into the full call.
+  useEffect(() => {
+    const v = pipVideoRef.current;
+    if (!v) return undefined;
+    const onLeave = () => { if (!document.hidden) navRef.current(`/chats/${convId}/call`); };
+    v.addEventListener('leavepictureinpicture', onLeave);
+    return () => v.removeEventListener('leavepictureinpicture', onLeave);
+  }, [convId]);
+
   useEffect(() => {
     if (status !== 'live') return undefined;
     let lock = null;
@@ -202,6 +260,8 @@ function CallHost({ call, onEnd }) {
       set('hangup', () => hangUpRef.current?.());
       set('togglemicrophone', () => apiRef.current?.executeCommand('toggleAudio'));
       set('togglecamera', () => apiRef.current?.executeCommand('toggleVideo'));
+      // Newer Chrome: float automatically when you leave the app during a call.
+      set('enterpictureinpicture', () => enterPip());
     }
     const notifyLeft = async () => {
       try {
@@ -235,9 +295,9 @@ function CallHost({ call, onEnd }) {
       navigator.serviceWorker?.removeEventListener('message', onSwMsg);
       lock?.release().catch(() => {});
       clearNotice();
-      if (ms) { ms.metadata = null; ['hangup', 'togglemicrophone', 'togglecamera'].forEach((a) => set(a, null)); }
+      if (ms) { ms.metadata = null; ['hangup', 'togglemicrophone', 'togglecamera', 'enterpictureinpicture'].forEach((a) => set(a, null)); }
     };
-  }, [status, convId]);
+  }, [status, convId, enterPip]);
   useEffect(() => { try { navigator.mediaSession?.setMicrophoneActive?.(!muted); } catch { /* ignore */ } }, [muted]);
 
   const hangUp = () => {
@@ -282,6 +342,9 @@ function CallHost({ call, onEnd }) {
           </button>
           <span>{status === 'connecting' ? 'Connecting…' : 'Call'}</span>
           <span className="muted small call-hint">← keeps the call going in a small window</span>
+          {pipSupported && status === 'live' && (
+            <button type="button" className="btn small call-float" onClick={enterPip}>⧉ Float</button>
+          )}
         </header>
       )}
       {status === 'error' && (
@@ -291,6 +354,8 @@ function CallHost({ call, onEnd }) {
         </div>
       )}
       <div className="call-frame" ref={box} />
+      {/* Hidden source for the floating "On a call" window */}
+      <video ref={pipVideoRef} className="pip-source" muted playsInline aria-hidden="true" />
       {!full && (
         <>
           {/* Covers the video so taps/drags go to us, not into the call */}
@@ -301,6 +366,9 @@ function CallHost({ call, onEnd }) {
             {status === 'connecting' ? <span className="small">Connecting…</span> : (
               <button className="call-mini-btn" onClick={() => apiRef.current?.executeCommand('toggleAudio')}
                 aria-label={muted ? 'Unmute' : 'Mute'}>{muted ? <MicOffIcon /> : <MicIcon />}</button>
+            )}
+            {pipSupported && status === 'live' && (
+              <button className="call-mini-btn" onClick={enterPip} aria-label="Float over other apps">⧉</button>
             )}
             <button className="call-mini-btn end" onClick={hangUp} aria-label="Hang up"><PhoneIcon /></button>
           </div>

@@ -202,3 +202,7 @@ In-app notification screen + push when installed.
 - iPhone notch: everything pinned to the top uses `--safe-t` (env(safe-area-inset-top)) — see the "iPhone notch"
   block at the end of styles.css. New top bars/overlays must add it too, or their buttons sit under the clock.
 - Migration 009 (mentions) applied and push function v2 deployed (call pushes: urgency high, TTL 60 s).
+- Mic muted when leaving the app (owner's phone: Android Chrome): Android only lets a visible app use the mic.
+  Workaround = picture-in-picture: CallHost floats a canvas "On a call" card (hidden <video class="pip-source">)
+  via "⧉ Float" buttons + mediaSession 'enterpictureinpicture' (auto on newer Chrome). UNTESTED on a real phone
+  (the Claude browser pane has no PiP). If it still fails, the only full fix is a native wrapper app.
