@@ -43,9 +43,8 @@ export default function Login() {
         </label>
         {error && <p className="error">{error}</p>}
         <button className="btn primary" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
-        <p className="muted small">
-          Got an invite code? <Link to="/join">Join here</Link>
-        </p>
+        <p className="muted small">New here?</p>
+        <Link className="btn" to="/join">Join with an invite code</Link>
         <p className="muted small">Forgot your password? Ask the admin to reset it.</p>
       </form>
     </div>
