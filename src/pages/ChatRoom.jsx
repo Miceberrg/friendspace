@@ -6,7 +6,7 @@ import { uploadChatImage, useChats } from '../lib/chats';
 import { useSignedUrl } from '../lib/storage';
 import { clockTime, dayLabel } from '../lib/format';
 import Avatar, { ConvAvatar } from '../components/Avatar';
-import { BackIcon, BellIcon, CloseIcon, ImageIcon, InfoIcon, PhoneIcon, ReplyIcon, SendIcon, TrashIcon } from '../components/Icons';
+import { BackIcon, BellIcon, CloseIcon, ImageIcon, InfoIcon, PhoneIcon, VideoIcon, ReplyIcon, SendIcon, TrashIcon } from '../components/Icons';
 
 const PAGE = 50;
 
@@ -333,7 +333,8 @@ export default function ChatRoom() {
           aria-label={muted ? 'Unmute chat' : 'Mute chat'} aria-pressed={muted}>
           <BellIcon off={muted} />
         </button>
-        <button className="icon-btn" disabled title="Calls are coming in Phase 6" aria-label="Call (coming soon)"><PhoneIcon /></button>
+        <Link className="icon-btn" to={`/chats/${id}/call?start=1`} title="Voice call" aria-label="Start a voice call"><PhoneIcon /></Link>
+        <Link className="icon-btn" to={`/chats/${id}/call?video=1&start=1`} title="Video call" aria-label="Start a video call"><VideoIcon /></Link>
         {conv.kind === 'group' && (
           <Link className="icon-btn" to={`/chats/${id}/info`} aria-label="Group info"><InfoIcon /></Link>
         )}
@@ -367,6 +368,12 @@ export default function ChatRoom() {
                     {m.image_path && <ChatImage path={m.image_path} onOpen={setLightbox} />}
                     {m.shared && <SharedReel reelId={m.reel_id} />}
                     {m.body && <p className="msg-text">{m.body}</p>}
+                    {m.call && Date.now() - new Date(m.created_at).getTime() < 2 * 60 * 60 * 1000 && (
+                      <Link className="btn small primary call-join" to={`/chats/${id}/call${m.call === 'video' ? '?video=1' : ''}`}
+                        onClick={(e) => e.stopPropagation()}>
+                        Join call
+                      </Link>
+                    )}
                     <span className="msg-time">{clockTime(m.created_at)}</span>
                   </div>
                   {active === m.id && (

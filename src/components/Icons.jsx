@@ -87,3 +87,6 @@ export const BellIcon = ({ off = false }) => (
     {off && <path d="m3 3 18 18" />}
   </svg>
 );
+export const VideoIcon = () => (
+  <svg {...base}><rect x="2" y="6" width="14" height="12" rx="2" /><path d="m16 10 6-3.5v11L16 14" /></svg>
+);

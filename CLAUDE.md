@@ -109,6 +109,21 @@ In-app notification screen + push when installed.
 - PNG icons not made yet (Python/Pillow is blocked by lean-ctx here): notifications use /icon.svg.
   Phase 7 must add 192/512 PNG + apple-touch-icon (iOS needs PNG).
 
+## Calls (Phase 6)
+- meet.jit.si can no longer be embedded (and needs a login to start rooms), so the owner chose **JaaS**
+  (8x8.vc) free Dev plan: 25 monthly active call users. App ID `vpaas-magic-cookie-b79444ce71b94ec1a004442cfb1f0ee4`,
+  API key `friendspace` (kid suffix `dfd61c`). RSA key pair was generated server-side by Edge Function
+  `calls` `{action:"setup"}` (x-cron-secret); private key in app_settings `jaas_private`, public PEM in
+  `jaas_public` was uploaded to the JaaS console. Never handle the private key.
+- Edge Function `calls` (verify_jwt false): checks the caller is in `conversation_members`, returns an RS256
+  JWT (3 h, moderator, room `fs<conv id without dashes>`, room claim = that room only).
+- `src/pages/Call.jsx` (route `/chats/:id/call`, outside Layout; `?video=1`, `?start=1`) loads
+  `https://8x8.vc/<appId>/external_api.js`, prejoin off, deep-linking off. With start=1, after joining it
+  posts a message `{body:'📞 Started a call', call:'voice'|'video'}` (column `messages.call`, migration 006)
+  → normal chat push. ChatRoom shows a "Join call" button on call messages < 2 h old.
+- Tested: 9 checks (non-members refused, JWT signature verifies with the uploaded key) + a real join via
+  JaaS in the browser pane (mic/camera are blocked there, so audio wasn't tested).
+
 ## Security
 - Row Level Security on EVERY table and storage bucket.
   - Everyone space, feed, reels: any authenticated member (`public.is_member()`).

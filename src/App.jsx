@@ -3,6 +3,7 @@ import { useAuth } from './lib/auth';
 import { ChatsProvider } from './lib/chats';
 import { NotificationsProvider } from './lib/notifications';
 import Notifications from './pages/Notifications';
+import Call from './pages/Call';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -63,6 +64,7 @@ export default function App() {
         </Route>
         {/* Stories are full screen, outside the normal layout. */}
         <Route path="stories/:userId" element={<StoryViewer />} />
+        <Route path="chats/:id/call" element={<Call />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
      </NotificationsProvider>

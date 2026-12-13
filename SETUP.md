@@ -226,3 +226,26 @@ push keys were created on the server (the private one never leaves Supabase).
 5. In that chat tap the 🔔 to mute it, have the friend send again → no pop-up this time.
 6. Birthday: set the friend's birthdate to today with **Show birthdate** on. It arrives at midnight
    Bangladesh time (or I can trigger it early for a test).
+
+## Phase 6 — calls (Jitsi as a Service)
+
+**How it's set up:** calls run on **JaaS** (Jitsi as a Service by 8x8), free for up to **25 different
+people per month** who join calls (fine for ~20 friends). Calls open inside Friendspace; nobody signs in
+to anything else.
+- JaaS dashboard: **jaas.8x8.vc** → *API keys* shows one key named `friendspace` (ID ending `dfd61c`).
+  Only its **public** half is there; the private half was made on the Supabase server and never leaves it.
+- Supabase holds the settings in `app_settings` (`jaas_app_id`, `jaas_key_id`, `jaas_private`); only the
+  `calls` Edge Function reads them, and it only gives a call pass to **members of that chat**.
+- **Don't remove** the `friendspace` key in JaaS, or calls stop working.
+- JaaS → *Analytics* shows how many people used calls this month (free limit: 25).
+
+**How to use / test** (PC + a second device or an incognito window as a test friend):
+1. Open any chat (DM, group or Everyone). Top right: 📞 = voice call, 📹 = video call.
+2. Allow the microphone (and camera) when the browser asks.
+3. The chat gets a "📞 Started a call" message with a **Join call** button (shown for 2 hours), and
+   members get a phone notification (unless they muted the chat).
+4. The friend taps **Join call** → you're both in the call.
+5. The red button (or the ← arrow) leaves the call and goes back to the chat.
+
+> Calls need the secure https address for phones too (same as notifications), so test calls between
+> your PC (localhost) and an incognito window for now; phones work after Phase 7.
