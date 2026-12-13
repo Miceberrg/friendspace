@@ -206,3 +206,8 @@ In-app notification screen + push when installed.
   Workaround = picture-in-picture: CallHost floats a canvas "On a call" card (hidden <video class="pip-source">)
   via "⧉ Float" buttons + mediaSession 'enterpictureinpicture' (auto on newer Chrome). UNTESTED on a real phone
   (the Claude browser pane has no PiP). If it still fails, the only full fix is a native wrapper app.
+- Reel speed: videos play through the Cloudflare worker `worker/index.js` at `/v/<bucket>/<file>?<signed query>`
+  (wrangler.jsonc: main + run_worker_first ["/v/*"], vars B2_HOST/B2_BUCKET). It only forwards signed links for
+  our bucket (forged/unsigned → 403/404). Cloudflare caches repeats (38 ms vs ~1 s) and B2→Cloudflare egress is
+  free. `nearbyVideoUrl()` in src/lib/reels.js rewrites links on the live site only; ReelItem falls back to the
+  direct B2 link on error; the next reel preloads. Measured cause before: B2 (Canada) ~1 s first byte per request.
