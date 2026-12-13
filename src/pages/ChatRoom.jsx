@@ -6,7 +6,9 @@ import { uploadChatImage, useChats } from '../lib/chats';
 import { useSignedUrl } from '../lib/storage';
 import { clockTime, dayLabel } from '../lib/format';
 import Avatar, { ConvAvatar } from '../components/Avatar';
-import { BackIcon, BellIcon, CloseIcon, ImageIcon, InfoIcon, PhoneIcon, VideoIcon, ReplyIcon, SendIcon, TrashIcon } from '../components/Icons';
+import { BackIcon, BellIcon, CloseIcon, GifIcon, ImageIcon, InfoIcon, PhoneIcon, VideoIcon, ReplyIcon, SendIcon, TrashIcon } from '../components/Icons';
+import GifPicker from '../components/GifPicker';
+import { gifsEnabled } from '../lib/gifs';
 
 const PAGE = 50;
 
@@ -55,6 +57,7 @@ export default function ChatRoom() {
   const [text, setText] = useState('');
   const [image, setImage] = useState(null); // { file, preview }
   const [sending, setSending] = useState(false);
+  const [gifOpen, setGifOpen] = useState(false);
   const [error, setError] = useState('');
   const [lightbox, setLightbox] = useState(null);
   const [reads, setReads] = useState({}); // user id -> when they last read this chat (for "Seen")
@@ -249,6 +252,24 @@ export default function ChatRoom() {
     inputRef.current?.focus();
   }
 
+  async function sendGif(g) {
+    if (sending) return;
+    setSending(true);
+    setError('');
+    const { data, error: err } = await supabase
+      .from('messages')
+      .insert({ conversation_id: id, sender_id: me.id, body: 'GIF', gif: g.full.url, reply_to: replyTo?.id ?? null })
+      .select()
+      .single();
+    setSending(false);
+    if (err) return setError(err.message || 'GIF not sent.');
+    nearBottom.current = true;
+    addMessage(data);
+    setGifOpen(false);
+    setReplyTo(null);
+    refreshInbox();
+  }
+
   function onKeyDown(e) {
     // On a computer: Enter sends, Shift+Enter makes a new line. On phones Enter is a new line.
     if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) {
@@ -367,7 +388,8 @@ export default function ChatRoom() {
                     )}
                     {m.image_path && <ChatImage path={m.image_path} onOpen={setLightbox} />}
                     {m.shared && <SharedReel reelId={m.reel_id} />}
-                    {m.body && <p className="msg-text">{m.body}</p>}
+                    {m.gif && <img className="msg-gif" src={m.gif} alt="GIF" loading="lazy" />}
+                    {m.body && !m.gif && <p className="msg-text">{m.body}</p>}
                     {m.call && Date.now() - new Date(m.created_at).getTime() < 2 * 60 * 60 * 1000 && (
                       <Link className="btn small primary call-join" to={`/chats/${id}/call${m.call === 'video' ? '?video=1' : ''}`}
                         onClick={(e) => e.stopPropagation()}>
@@ -408,6 +430,7 @@ export default function ChatRoom() {
             <button type="button" className="icon-btn" onClick={() => setReplyTo(null)} aria-label="Cancel reply"><CloseIcon /></button>
           </div>
         )}
+        {gifOpen && <GifPicker customerId={me.id} onPick={sendGif} onClose={() => setGifOpen(false)} />}
         {image && (
           <div className="composer-extra">
             <img src={image.preview} alt="" className="composer-thumb" />
@@ -418,6 +441,9 @@ export default function ChatRoom() {
         <div className="composer-row">
           <button type="button" className="icon-btn" onClick={() => fileRef.current.click()} aria-label="Add photo"><ImageIcon /></button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickImage} />
+          {gifsEnabled && (
+            <button type="button" className={`icon-btn${gifOpen ? ' active' : ''}`} onClick={() => setGifOpen((o) => !o)} aria-label="GIFs"><GifIcon /></button>
+          )}
           <textarea
             ref={inputRef}
             rows={1}
