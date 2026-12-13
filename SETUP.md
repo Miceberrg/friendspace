@@ -1,0 +1,103 @@
+# Friendspace — setup & testing guide
+
+Everything here is on free tiers. You never need a credit card.
+
+---
+
+## Phase 1 setup (one time, ~15 minutes)
+
+### 1. Create the Supabase project
+1. Go to https://supabase.com → **Start your project** → sign in with GitHub (free).
+2. Click **New project**. Pick a name (e.g. `friendspace`), make up a **database password**
+   (save it in your password manager), pick the region closest to your friends, plan **Free**.
+3. Wait ~2 minutes until the project is ready.
+
+### 2. Create the database tables
+1. Left sidebar → **SQL Editor** → **New query**.
+2. Open the file `supabase/migrations/001_phase1_auth_profiles.sql`, copy **all** of it, paste it in.
+3. Click **Run**. You should see "Success. No rows returned".
+   - If you see a warning dialog about "destructive operations" or RLS, click **Run this query**.
+
+### 3. Turn OFF public sign-ups
+1. Left sidebar → **Authentication** → under *Configuration* click **Sign In / Providers**.
+2. Switch **Allow new users to sign up** to **OFF**. Click **Save**.
+3. On the same page, make sure **Allow anonymous sign-ins** is **OFF**.
+
+Now nobody can create an account directly. The only way in is our `signup` function, which
+checks the invite code first.
+
+### 4. Deploy the two Edge Functions
+Do this twice — once for `signup`, once for `admin`.
+
+1. Left sidebar → **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Name it exactly `signup` (then the second time: `admin`).
+3. Delete the example code. Paste the whole contents of
+   `supabase/functions/signup/index.ts` (second time: `supabase/functions/admin/index.ts`).
+4. Click **Deploy function**.
+5. Open the function → **Details** (or **Settings**) tab → turn **OFF** the switch called
+   **Verify JWT with legacy secret** / **Enforce JWT verification** → **Save changes**.
+   (Why: people use `signup` before they have an account. `admin` checks who you are itself.)
+
+You do NOT need to add any secrets. Supabase gives the functions the keys they need automatically.
+
+### 5. Connect the app to Supabase (.env file)
+1. In Supabase click the **Connect** button at the top (or **Project Settings → API Keys**).
+2. Copy the **Project URL** and the **anon** key (it may be called **publishable** key,
+   starting with `sb_publishable_`).
+   **Never** copy the `service_role` / `secret` key into the app.
+3. In this project folder, copy `.env.example` to a new file named `.env` and paste the values:
+   ```
+   VITE_SUPABASE_URL=https://abcdefgh.supabase.co
+   VITE_SUPABASE_ANON_KEY=eyJ...   (or sb_publishable_...)
+   ```
+   `.env` is in `.gitignore`, so it never gets uploaded to GitHub.
+
+### 6. Start the app on your PC
+Open a terminal in this folder and run:
+```
+npm install
+npm run dev
+```
+Open the **Local** address it prints (usually http://localhost:5173).
+
+To try it on your phone: phone and PC on the same Wi-Fi, open the **Network** address it prints
+(like `http://192.168.1.20:5173`) on the phone. If Windows asks about the firewall, allow
+**Private networks**.
+
+---
+
+## Phase 1 — how to test
+
+The starting invite code is **`friendspace-start`**.
+
+1. **You become admin.** Click *Join here*, enter the code, pick a username + password.
+   You land on Home. You should see an **Admin** tab, and "admin" next to your name on your profile.
+2. **Change the invite code.** Admin tab → type a new code → *Change*. Note it down.
+   Try joining (in a private/incognito window) with the old code → "That invite code is not right".
+3. **Second member.** In an incognito window, join with the new code as a test friend.
+   They should NOT see the Admin tab.
+4. **Profile.** As the test friend: Profile → *Edit profile* → add a photo, name, bio. Save.
+   Add a birthday and gender but leave both switches OFF.
+5. **Privacy toggles.** As yourself, open the friend's profile: birthday/gender are **not** shown.
+   As the friend, switch on *Show my birthday* → save. Reload your window → birthday now shows
+   (day and month only).
+6. **Search.** Search tab → type part of a name or username → the friend appears.
+7. **Password reset.** Admin tab → *Reset password* on the friend → set a new one → log in as
+   the friend with it.
+8. **Remove member.** Admin tab → *Remove* on the friend. Their window gets logged out on the next
+   load, and they can't log in again. Their photo is deleted from storage.
+9. **Public sign-up is blocked.** (Optional, technical) In Supabase → Authentication → Users,
+   only accounts made through the app appear.
+10. **Desktop vs phone.** Make the browser window narrow → tabs move to the bottom like a phone app.
+
+If something fails, the most common causes are: the SQL didn't fully run (step 2), a function
+name is misspelled, or JWT verification is still ON for a function (step 4.5).
+
+---
+
+## Free-tier notes
+- **Supabase pauses free projects after 7 days with no activity.** With 20 friends using it this
+  won't happen, but if it does, open the Supabase dashboard and click **Restore**. (In Phase 7 we can
+  add a free automatic "keep-alive" ping.)
+- Free limits: 500 MB database, 1 GB file storage, 5 GB bandwidth/month. Photos are shrunk in the
+  browser before upload (profile pictures ≈ 30–80 KB each).

@@ -1,0 +1,91 @@
+# Friendspace — project rules (read every session)
+
+Private, Instagram-style app for a friend group (~20 people). App name is a placeholder
+("Friendspace") and lives in `src/config.js` + `index.html` so it is easy to rename.
+
+## The owner
+- Not a full-time developer. Explain simply. Say exactly what to click/paste outside the code
+  (Supabase dashboard, Cloudflare, GitHub).
+- Ask before making big decisions.
+- Work one phase at a time. After each phase: explain how to test it, make a git commit, then STOP.
+
+## Hard rules
+- 100% FREE to build and run. Free tiers only. No paid services, ever.
+- One codebase for phone and PC: installable PWA (manifest, service worker, Install / Add to Home
+  Screen), mobile-first and responsive.
+- Fully private: no public sign-ups. Anyone with the invite code is a member and sees shared spaces.
+
+## Tech stack
+- Frontend: React + Vite (plain JavaScript/JSX, plain CSS in `src/styles.css`).
+- Backend/auth/db/storage/realtime: Supabase free tier.
+- Calls: embedded Jitsi Meet (free) — call button in DMs, groups and the Everyone chat.
+- Hosting: Cloudflare Pages via GitHub.
+- Notifications: in-app + Web Push where possible.
+
+## Decisions already made (Phase 1)
+- Login = **username + password only** (no email). Internally each username maps to a fake
+  email `<username>@friendspace.local` (constant `EMAIL_DOMAIN` in `src/lib/supabase.js` AND
+  `supabase/functions/signup/index.ts` — keep them identical). No emails are ever sent.
+  Forgotten password → admin resets it from the Admin page.
+- Usernames cannot be changed after signup (they are the login). Display name can.
+- **First person to sign up becomes admin** (DB trigger). Admin can view/change the invite code,
+  remove members, reset passwords.
+- Invite code lives in table `app_settings` (no client access at all). Only the `signup` Edge
+  Function (service role) and the admin-only RPCs read/change it. Never put it in frontend code.
+- Public sign-ups are disabled in Supabase; accounts are created only by the `signup` Edge
+  Function using the admin API after checking the invite code.
+- Storage buckets are **private**; images are shown through short-lived signed URLs
+  (`src/lib/storage.js`). DB stores storage *paths*, not URLs.
+- Optional birthdate/gender live in `profile_private` (owner-only RLS); others read them only
+  through `get_profile_details()`, which hides fields whose toggle is off. Hidden by default.
+
+## Messaging structure (Phase 2)
+1. Everyone space: one chat, every member automatically in it.
+2. Groups: any member creates, names, sets picture, adds/removes members. Creator is admin.
+   Only members can see/read.
+3. DMs: one-on-one, only the two people.
+All three: realtime text, images, replies, call button, unread counts.
+
+## Feed (Phases 3–4)
+- Stories: photo/short video, gone after 24h (filter by created_at + scheduled cleanup that also
+  deletes the files), viewed-by list, story ring on avatars.
+- Reels: short vertical video; post, like, comment, share into DM / group / Everyone.
+- Photo posts with likes and comments.
+
+## Profiles & search
+- Picture, username, bio. Optional birthdate + gender, each with privacy toggle (hidden default).
+- Search people by name/username. No follow system: everyone sees everyone.
+
+## Notifications (Phase 5)
+Likes, comments, shares, new DMs, group adds, story views, birthdays (only if visible).
+In-app notification screen + push when installed.
+
+## Security
+- Row Level Security on EVERY table and storage bucket.
+  - Everyone space, feed, reels: any authenticated member (`public.is_member()`).
+  - Groups: only group members. DMs: only the two people.
+- No secret keys in frontend. Frontend only uses the public anon/publishable key from `.env`
+  (`.env` is git-ignored; `.env.example` is the template). Service role key only inside
+  Supabase Edge Functions (auto-provided there).
+
+## Free-tier limits (design for them)
+- Compress images/videos in the browser before upload (`src/lib/media.js`).
+- Reels capped ~30–60 s, 720p, with a file-size cap.
+- Stories (and their files) auto-delete after 24h.
+- Warn the owner if video storage will likely fill the free tier (1 GB storage) and suggest a
+  free alternative.
+
+## Build order
+1. Auth with invite code, profiles, member search  ← done first
+2. Everyone chat, DMs, groups
+3. Photo posts, stories
+4. Reels (upload, like, comment, share)
+5. Notifications
+6. Call buttons (Jitsi)
+7. PWA polish and deployment
+
+## Layout
+- `supabase/migrations/NNN_*.sql` — run in order in Supabase SQL Editor.
+- `supabase/functions/<name>/index.ts` — Edge Functions (deployed from the dashboard editor).
+- `src/pages/*` screens, `src/components/*` shared UI, `src/lib/*` helpers.
+- `SETUP.md` — the owner's step-by-step setup + testing guide; update it every phase.
