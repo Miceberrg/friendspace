@@ -174,3 +174,14 @@ In-app notification screen + push when installed.
   or the live workers.dev site — check the live site with curl or ask the owner.
 - Phase 7 done = all 7 phases built.
 - Keep-awake: GitHub Actions cron every 3 days POSTs `rpc/ping` (migration 007, anon-callable, returns 'pong').
+
+## Extras after Phase 7
+- Calls: `src/lib/call.jsx` CallProvider keeps ONE Jitsi call alive above all routes. `/chats/:id/call` = full
+  screen; anywhere else = draggable mini window (tap to open, mute, hang up). Never move/re-create the iframe
+  (it would restart the call). `src/pages/Call.jsx` only calls `openCall()`.
+- GIFs: KLIPY (Tenor API is shut down; GIPHY production is paid). Client-side public key `VITE_KLIPY_KEY`
+  (.env + Cloudflare build variable); GIF button hidden when unset. Rules: placeholder "Search KLIPY", keep
+  result order, use media URLs as given (never re-host). `messages.gif` (migration 008, applied) stores the URL,
+  check allows only https://*.klipy.com/; message body is 'GIF' so inbox/push previews say "GIF".
+  Response parsing in `src/lib/gifs.js` (data.data[], item.file.{sm,md}.{webp,gif}.url) is UNVERIFIED until
+  a real key exists — test it then.
