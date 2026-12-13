@@ -42,7 +42,7 @@ export default function StoryBar() {
         </div>
         {others.map((s) => (
           <Link key={s.author_id} to={`/stories/${s.author_id}`} className="member-chip">
-            <StoryRing profile={{ id: s.author_id, ...s }} story={s} size={60} />
+            <StoryRing profile={{ id: s.author_id, ...s }} story={s} size={60} noLink />
             <span className="small">{s.display_name || s.username}</span>
           </Link>
         ))}

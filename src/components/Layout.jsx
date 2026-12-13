@@ -3,13 +3,17 @@ import { useAuth } from '../lib/auth';
 import { useChats } from '../lib/chats';
 import { APP_NAME } from '../config';
 import Avatar from './Avatar';
-import { ChatIcon, CreateIcon, HomeIcon, ReelsIcon, SearchIcon, ShieldIcon } from './Icons';
+import { ChatIcon, CreateIcon, HeartIcon, HomeIcon, ReelsIcon, SearchIcon, ShieldIcon } from './Icons';
+import { useNotifications } from '../lib/notifications';
+
+const Badge = ({ n }) => (n > 0 ? <span className="count">{n > 99 ? '99+' : n}</span> : null);
 
 // Mobile: top bar + bottom tab bar. Desktop: left sidebar.
 // Inside a chat room on mobile, both bars hide so the chat gets the whole screen.
 export default function Layout() {
   const { profile } = useAuth();
   const { totalUnread } = useChats();
+  const { unread: notifUnread } = useNotifications();
   const { pathname } = useLocation();
   const inRoom = /^\/chats\/(?!new$|new-group$)[^/]+$/.test(pathname);
   const inReels = /^\/reels(\/|$)/.test(pathname);
@@ -29,6 +33,13 @@ export default function Layout() {
         </span>
       ),
     },
+    // On phones the heart sits in the top bar instead (like Instagram).
+    {
+      to: '/notifications',
+      label: 'Notifications',
+      icon: <span className="icon-badge"><HeartIcon /><Badge n={notifUnread} /></span>,
+      desktopOnly: true,
+    },
     // On phones the Admin page is reached from your profile, to keep the tab bar short.
     ...(profile?.is_admin ? [{ to: '/admin', label: 'Admin', icon: <ShieldIcon />, desktopOnly: true }] : []),
     { to: `/u/${profile.username}`, label: 'Profile', icon: <Avatar profile={profile} size={26} /> },
@@ -38,6 +49,9 @@ export default function Layout() {
     <div className={`shell${inRoom ? ' in-room' : ''}${inReels ? ' in-reels' : ''}`}>
       <header className="topbar">
         <span className="brand">{APP_NAME}</span>
+        <NavLink to="/notifications" className="icon-btn topbar-heart" aria-label={`Notifications${notifUnread ? ` (${notifUnread} new)` : ''}`}>
+          <span className="icon-badge"><HeartIcon /><Badge n={notifUnread} /></span>
+        </NavLink>
       </header>
       <nav className="nav" aria-label="Main">
         <span className="brand nav-brand">{APP_NAME}</span>

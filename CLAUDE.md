@@ -93,6 +93,21 @@ All three: realtime text, images, replies, call button, unread counts.
 ## Notifications (Phase 5)
 Likes, comments, shares, new DMs, group adds, story views, birthdays (only if visible).
 In-app notification screen + push when installed.
+- Built and tested (22 checks + browser). Owner chose: push for ALL chats incl. Everyone with per-chat
+  mute (`conversation_members.muted`, RPC `set_chat_muted`); story views in-app AND push; birthdays at
+  midnight Asia/Dhaka (pg_cron `birthday-notifications` '0 18 * * *' UTC → `send_birthday_notifications()`).
+- `notifications` rows are created only by SECURITY DEFINER triggers via `_notify()` (skips self, dedups
+  likes/views; unlike deletes). Clients can only select/delete their own + RPC `mark_notifications_read()`.
+  Chat messages are NOT stored as notifications (chats have unread counts); they're only pushed.
+- Push: triggers call Edge Function `push` via pg_net (`_push()`, header x-cron-secret). It uses
+  `npm:web-push`; VAPID keys generated server-side by `{action:"setup"}` and stored in app_settings
+  (`vapid_public`, `vapid_private`) — never handled by Claude. Devices in `push_subscriptions`
+  (RPC `save_push_subscription`, `get_push_public_key`); dead endpoints (404/410) auto-removed.
+  Logging out deletes this device's subscription (`forgetThisDevice` in src/lib/notifications.jsx).
+- `public/sw.js` handles push + notification clicks (offline caching is Phase 7). The Claude browser pane
+  can't register service workers or show notifications — test push in real Chrome / on a phone.
+- PNG icons not made yet (Python/Pillow is blocked by lean-ctx here): notifications use /icon.svg.
+  Phase 7 must add 192/512 PNG + apple-touch-icon (iOS needs PNG).
 
 ## Security
 - Row Level Security on EVERY table and storage bucket.

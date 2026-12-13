@@ -6,7 +6,7 @@ import { uploadChatImage, useChats } from '../lib/chats';
 import { useSignedUrl } from '../lib/storage';
 import { clockTime, dayLabel } from '../lib/format';
 import Avatar, { ConvAvatar } from '../components/Avatar';
-import { BackIcon, CloseIcon, ImageIcon, InfoIcon, PhoneIcon, ReplyIcon, SendIcon, TrashIcon } from '../components/Icons';
+import { BackIcon, BellIcon, CloseIcon, ImageIcon, InfoIcon, PhoneIcon, ReplyIcon, SendIcon, TrashIcon } from '../components/Icons';
 
 const PAGE = 50;
 
@@ -59,6 +59,14 @@ export default function ChatRoom() {
   const [lightbox, setLightbox] = useState(null);
   const [reads, setReads] = useState({}); // user id -> when they last read this chat (for "Seen")
   const [typing, setTyping] = useState({}); // user id -> true while they're typing
+  const [muted, setMuted] = useState(false); // no phone notifications from this chat
+
+  async function toggleMute() {
+    const next = !muted;
+    setMuted(next);
+    const { error: err } = await supabase.rpc('set_chat_muted', { c: id, p_muted: next });
+    if (err) setMuted(!next);
+  }
 
   const listRef = useRef(null);
   const fileRef = useRef(null);
@@ -90,9 +98,10 @@ export default function ChatRoom() {
 
   const loadMembers = useCallback(async () => {
     const { data } = await supabase
-      .from('conversation_members').select('user_id, last_read_at').eq('conversation_id', id);
+      .from('conversation_members').select('user_id, last_read_at, muted').eq('conversation_id', id);
     const ids = (data ?? []).map((m) => m.user_id);
     if (!ids.includes(me.id)) setConv(null); // I was removed from this group
+    setMuted(!!data?.find((m) => m.user_id === me.id)?.muted);
     setMemberIds(ids);
     setReads(Object.fromEntries((data ?? []).map((m) => [m.user_id, m.last_read_at])));
   }, [id, me.id]);
@@ -319,6 +328,11 @@ export default function ChatRoom() {
             <span className="list-text"><strong>{title}</strong><span className="muted small">{subtitle}</span></span>
           </div>
         )}
+        <button className={`icon-btn${muted ? ' muted-on' : ''}`} onClick={toggleMute}
+          title={muted ? 'Muted: no phone notifications from this chat' : 'Mute this chat'}
+          aria-label={muted ? 'Unmute chat' : 'Mute chat'} aria-pressed={muted}>
+          <BellIcon off={muted} />
+        </button>
         <button className="icon-btn" disabled title="Calls are coming in Phase 6" aria-label="Call (coming soon)"><PhoneIcon /></button>
         {conv.kind === 'group' && (
           <Link className="icon-btn" to={`/chats/${id}/info`} aria-label="Group info"><InfoIcon /></Link>

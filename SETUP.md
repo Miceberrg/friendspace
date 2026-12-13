@@ -187,3 +187,42 @@ reel on screen and the next one, to save downloads.
    Backblaze too; in chats it then shows "Reel unavailable".
 7. **Profile:** the new *Reels* tab shows someone's reels.
 8. **Admin page:** "Reel video storage" shows GB used.
+
+## Phase 5 — notifications
+
+Nothing to set up in Supabase: the database part and the `push` function were added for you, and the
+push keys were created on the server (the private one never leaves Supabase).
+
+**What notifies you:**
+| What | Notifications screen (♡) | Phone buzz |
+|---|---|---|
+| Likes and comments on your posts and reels | ✅ | ✅ |
+| Someone shares your reel | ✅ | ✅ |
+| Someone adds you to a group | ✅ | ✅ |
+| Someone views your story | ✅ | ✅ |
+| A member's birthday (only if they made it visible) | ✅ at midnight Bangladesh time | ✅ |
+| New chat messages (DMs, groups **and** Everyone) | — (chats have their own red counts) | ✅ unless you muted that chat |
+
+**Turning on phone notifications (each person, on each device):**
+- **Android / PC (Chrome, Edge, Firefox):** open the ♡ (top right on phones, sidebar on PC) →
+  **Turn on notifications** → **Allow**.
+- **iPhone (iOS 16.4 or newer):** first Safari → **Share** → **Add to Home Screen**, open Friendspace
+  from the home screen icon, then ♡ → **Turn on notifications** → **Allow**. iPhones don't allow push
+  for websites opened in Safari itself.
+- **Mute a chat:** the 🔔 bell at the top of any chat. Crossed out = no buzz from that chat (messages
+  still arrive and count as unread).
+- Logging out stops notifications on that device.
+
+> **Until Phase 7, test push on your PC only** (http://localhost:5173). Phones only allow notifications
+> on a secure https address, and the phone address (http://192.168…) isn't one. After Phase 7 puts the
+> app online, phones work too. The notifications list and mute work everywhere already.
+
+**How to test** (on your PC: your normal Chrome window + an incognito test friend):
+1. In your normal window: ♡ → **Turn on notifications** → Allow.
+2. As the test friend: like and comment on one of your posts, view your story, add you to a group.
+3. A notification pops up on your computer for each. The ♡ shows a red number; open it to see the list
+   (likes of the same post are grouped: "Sara and 2 others liked your post").
+4. As the friend, send you a DM → a "Sara: hello" notification. Tapping it opens the chat.
+5. In that chat tap the 🔔 to mute it, have the friend send again → no pop-up this time.
+6. Birthday: set the friend's birthdate to today with **Show birthdate** on. It arrives at midnight
+   Bangladesh time (or I can trigger it early for a test).

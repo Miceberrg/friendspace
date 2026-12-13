@@ -20,6 +20,11 @@ function NotConfigured() {
   );
 }
 
+// Service worker: needed for push notifications (and, in Phase 7, installing + offline).
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     {isConfigured ? (

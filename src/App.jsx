@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './lib/auth';
 import { ChatsProvider } from './lib/chats';
+import { NotificationsProvider } from './lib/notifications';
+import Notifications from './pages/Notifications';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -39,6 +41,7 @@ export default function App() {
 
   return (
     <ChatsProvider userId={profile.id}>
+     <NotificationsProvider userId={profile.id}>
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
@@ -48,6 +51,7 @@ export default function App() {
           <Route path="reels" element={<Reels />} />
           <Route path="reels/:id" element={<Reels />} />
           <Route path="new-reel" element={<NewReel />} />
+          <Route path="notifications" element={<Notifications />} />
           <Route path="chats" element={<Chats />} />
           <Route path="chats/new" element={<NewChat />} />
           <Route path="chats/new-group" element={<NewGroup />} />
@@ -61,6 +65,7 @@ export default function App() {
         <Route path="stories/:userId" element={<StoryViewer />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+     </NotificationsProvider>
     </ChatsProvider>
   );
 }

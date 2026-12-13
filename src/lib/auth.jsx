@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from './supabase';
+import { forgetThisDevice } from './notifications';
 
 const AuthContext = createContext(null);
 
@@ -45,7 +46,10 @@ export function AuthProvider({ children }) {
     refreshProfile,
     notice,
     clearNotice: () => setNotice(''),
-    signOut: () => supabase.auth.signOut(),
+    signOut: async () => {
+      await forgetThisDevice(); // stop push to this phone for this account
+      await supabase.auth.signOut();
+    },
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
