@@ -1,0 +1,11 @@
+// Cloudflare Workers hosting for Friendspace (free plan; static files are served free and unlimited).
+// Cloudflare builds the app with `npm run build`, then `npx wrangler deploy` uploads the `dist` folder.
+{
+  "name": "friendspace",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Any app address (/chats/123, /reels/…) opens the app, which then shows the right screen.
+    "not_found_handling": "single-page-application"
+  }
+}
