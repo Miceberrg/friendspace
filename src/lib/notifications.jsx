@@ -1,3 +1,4 @@
+import { disableNativePush, enableNativePush, forgetNativeDevice, isNativeApp, nativePushState } from './native';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
@@ -33,6 +34,7 @@ const isInstalled = () => window.matchMedia('(display-mode: standalone)').matche
 
 // 'insecure' | 'unsupported' | 'ios-install' (iPhone: add to Home Screen first) | 'denied' | 'on' | 'off'
 export async function pushState() {
+  if (isNativeApp) return nativePushState();
   if (!window.isSecureContext) return 'insecure'; // e.g. phone on http://192.168… before Phase 7
   if (isIos() && !isInstalled()) return 'ios-install';
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
@@ -48,6 +50,7 @@ const keyBytes = (b64) => {
 };
 
 export async function enablePush() {
+  if (isNativeApp) return enableNativePush();
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') throw new Error('Notifications were not allowed. You can allow them in your browser settings.');
   const { data: publicKey, error } = await supabase.rpc('get_push_public_key');
@@ -63,6 +66,7 @@ export async function enablePush() {
 }
 
 export async function disablePush() {
+  if (isNativeApp) return disableNativePush();
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();
   if (!sub) return;
@@ -72,6 +76,7 @@ export async function disablePush() {
 
 // Call on log-out so this device stops getting that person's notifications.
 export async function forgetThisDevice() {
+  if (isNativeApp) return forgetNativeDevice();
   try {
     if (!('serviceWorker' in navigator)) return;
     const reg = await navigator.serviceWorker.getRegistration();

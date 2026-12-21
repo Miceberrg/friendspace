@@ -5,6 +5,8 @@
 //   { message_id }       -> push a chat message to the other members (unless they muted the chat)
 //   { snap_id }          -> tell each recipient they got a snap
 //   { action: "setup" }  -> create the push key pair once (kept in app_settings; private half never leaves)
+// Android app devices get Firebase Cloud Messaging instead; that needs the Supabase secret
+// FCM_SERVICE_ACCOUNT (the Firebase service-account JSON, added by the owner in the dashboard).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
@@ -13,6 +15,58 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+// ---------- Firebase Cloud Messaging (Android app) ----------
+type ServiceAccount = { project_id: string; client_email: string; private_key: string };
+let fcmAccess: { token: string; exp: number } | null = null;
+function serviceAccount(): ServiceAccount | null {
+  try { return JSON.parse(Deno.env.get("FCM_SERVICE_ACCOUNT") ?? ""); } catch { return null; }
+}
+async function fcmToken(sa: ServiceAccount) {
+  const now = Math.floor(Date.now() / 1000);
+  if (fcmAccess && fcmAccess.exp > now + 60) return fcmAccess.token;
+  const enc = (o: unknown) => b64url(new TextEncoder().encode(JSON.stringify(o)));
+  const unsigned = enc({ alg: "RS256", typ: "JWT" }) + "." + enc({
+    iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging",
+    aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600,
+  });
+  const der = Uint8Array.from(atob(sa.private_key.replace(/-----[^-]+-----/g, "").replace(/\s/g, "")), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)));
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: unsigned + "." + b64url(sig) }),
+  });
+  const j = await r.json();
+  if (!j.access_token) throw new Error("FCM sign-in failed: " + (j.error ?? r.status));
+  fcmAccess = { token: j.access_token, exp: now + (j.expires_in ?? 3600) };
+  return fcmAccess.token;
+}
+// Returns "ok", "dead" (app uninstalled / token gone) or throws.
+async function sendFcm(sa: ServiceAccount, token: string, p: { title: string; body: string; url: string; tag: string; call?: boolean }) {
+  const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await fcmToken(sa)}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ message: {
+      token,
+      notification: { title: p.title, body: p.body },
+      data: { url: p.url, tag: p.tag, call: p.call ? "1" : "" },
+      android: {
+        priority: p.call ? "HIGH" : "NORMAL",
+        ttl: p.call ? "60s" : "86400s",
+        notification: {
+          channel_id: p.call ? "calls" : "default", tag: p.tag, visibility: "PUBLIC",
+          notification_priority: p.call ? "PRIORITY_MAX" : "PRIORITY_HIGH", default_vibrate_timings: true,
+        },
+      },
+    } }),
+  });
+  if (res.ok) return "ok";
+  const text = await res.text();
+  if (res.status === 404 || text.includes("UNREGISTERED")) return "dead";
+  throw Object.assign(new Error(text.slice(0, 300)), { statusCode: res.status });
+}
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { error: "Method not allowed" });
@@ -38,6 +92,14 @@ Deno.serve(async (req) => {
       { key: "vapid_private", value: jwk.d! },
     ]);
     return json(200, { ok: true, created: true });
+  }
+
+  // ---------- check the Firebase secret works (reveals nothing about it) ----------
+  if (body.action === "fcm_check") {
+    const sa = serviceAccount();
+    if (!sa) return json(200, { ok: false, reason: "FCM_SERVICE_ACCOUNT missing or not valid JSON" });
+    try { await fcmToken(sa); return json(200, { ok: true, project: sa.project_id }); }
+    catch (e) { return json(200, { ok: false, reason: (e as Error).message.slice(0, 200) }); }
   }
 
   if (!s.vapid_public || !s.vapid_private) return json(503, { error: "Push keys not set up" });
@@ -135,11 +197,17 @@ Deno.serve(async (req) => {
 
   if (!payload || !recipients.length) return json(200, { sent: 0 });
 
-  const { data: subs } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth").in("user_id", recipients);
+  const { data: subs } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth, fcm_token").in("user_id", recipients);
   let sent = 0;
   const dead: number[] = [];
+  const sa = serviceAccount();
   await Promise.all((subs ?? []).map(async (sub) => {
     try {
+      if (sub.fcm_token) {
+        if (!sa) return; // Firebase not set up yet
+        if (await sendFcm(sa, sub.fcm_token, payload!) === "dead") dead.push(sub.id); else sent++;
+        return;
+      }
       await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         JSON.stringify(payload),

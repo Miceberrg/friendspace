@@ -1,0 +1,12 @@
+{
+  "appId": "com.friendspace.app",
+  "appName": "Friendspace",
+  "webDir": "dist",
+  "server": {
+    "url": "https://friendspace.kaziyeafi67.workers.dev",
+    "allowNavigation": ["8x8.vc", "*.8x8.vc"]
+  },
+  "android": {
+    "backgroundColor": "#0b0b10"
+  }
+}

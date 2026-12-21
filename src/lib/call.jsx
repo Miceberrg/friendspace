@@ -6,6 +6,7 @@ import { BackIcon, CloseIcon, MicIcon, MicOffIcon, PhoneIcon, VideoIcon } from '
 import Avatar from '../components/Avatar';
 import { ring, ringback } from './ringtone';
 import { unlockAudio } from './media';
+import { initNativePush, isNativeApp, startCallService } from './native';
 import { gameRoomForChat, joinGameRoom } from './games';
 
 // One call at a time, kept alive above every screen (like Instagram):
@@ -45,6 +46,8 @@ export function CallProvider({ children }) {
     navigator.serviceWorker.addEventListener('message', onMsg);
     return () => navigator.serviceWorker.removeEventListener('message', onMsg);
   }, [navigate]);
+  // Android app: notification taps + Firebase registration.
+  useEffect(() => initNativePush(navigate), [navigate]);
   const openCall = useCallback((convId, { video = false, start = false } = {}) => {
     setCall((cur) => (cur?.convId === convId ? cur : { convId, video, start, key: Date.now() }));
   }, []);
@@ -292,21 +295,32 @@ function CallHost({ call, onEnd }) {
       } catch { /* ignore */ }
     };
     const onVisible = () => {
-      if (document.hidden) notifyLeft();
+      if (document.hidden) { if (!isNativeApp) notifyLeft(); }
       else { clearNotice(); keepAwake(); }
     };
     const onSwMsg = (e) => { if (e.data?.type === 'fs-call-hangup') hangUpRef.current?.(); };
+    // Android app: a real "On a call" service keeps the microphone working in the background.
+    let stopService = null;
+    let gone = false;
+    if (isNativeApp) {
+      startCallService({
+        onHangUp: () => hangUpRef.current?.(),
+        onOpen: () => navigate(`/chats/${convId}/call`),
+      }).then((stop) => { if (gone) stop(); else stopService = stop; });
+    }
     keepAwake();
     document.addEventListener('visibilitychange', onVisible);
     navigator.serviceWorker?.addEventListener('message', onSwMsg);
     return () => {
+      gone = true;
+      stopService?.();
       document.removeEventListener('visibilitychange', onVisible);
       navigator.serviceWorker?.removeEventListener('message', onSwMsg);
       lock?.release().catch(() => {});
       clearNotice();
       if (ms) { ms.metadata = null; ['hangup', 'togglemicrophone', 'togglecamera', 'enterpictureinpicture'].forEach((a) => set(a, null)); }
     };
-  }, [status, convId, enterPip]);
+  }, [status, convId, enterPip, navigate]);
   useEffect(() => { try { navigator.mediaSession?.setMicrophoneActive?.(!muted); } catch { /* ignore */ } }, [muted]);
 
   const hangUp = () => {

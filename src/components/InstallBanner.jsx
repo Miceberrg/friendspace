@@ -1,3 +1,4 @@
+import { isNativeApp } from '../lib/native';
 import { useEffect, useState } from 'react';
 import { APP_NAME } from '../config';
 
@@ -7,7 +8,7 @@ import { APP_NAME } from '../config';
 // Hidden once installed, or for 30 days after tapping "Not now".
 
 const KEY = 'fs-install-dismissed';
-const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isInstalled = () => isNativeApp || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 export default function InstallBanner() {

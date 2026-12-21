@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "809391684176",
+    "project_id": "friendspace-afbde",
+    "storage_bucket": "friendspace-afbde.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:809391684176:android:78f0ba01523eb368c7ef55",
+        "android_client_info": {
+          "package_name": "com.friendspace.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDaCZ75mqFSdWAEJyEPUbjgFo-oOvYCPnQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -9,6 +9,10 @@
     "preview": "vite preview --host"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/push-notifications": "^9.0.2",
+    "@capawesome-team/capacitor-android-foreground-service": "^9.0.0",
     "@supabase/supabase-js": "^2.120.0",
     "chess.js": "^1.4.0",
     "react": "^19.3.1",
@@ -16,6 +20,7 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@vitejs/plugin-react": "^6.3.1",
     "vite": "^8.4.2"
   }

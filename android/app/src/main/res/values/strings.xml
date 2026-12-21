@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Friendspace</string>
+    <string name="title_activity_main">Friendspace</string>
+    <string name="package_name">com.friendspace.app</string>
+    <string name="custom_url_scheme">com.friendspace.app</string>
+</resources>

@@ -95,3 +95,43 @@ for (const [name, data] of Object.entries(files)) {
   writeFileSync(new URL(name, OUT), data);
   console.log(name, data.length, 'bytes');
 }
+
+// Android app (Capacitor) icons, only when the android/ folder exists.
+const RES = new URL('../android/app/src/main/res/', import.meta.url);
+let put = null;
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
+if (existsSync(RES)) {
+  put = (dir, name, data) => { mkdirSync(new URL(dir + '/', RES), { recursive: true }); writeFileSync(new URL(`${dir}/${name}`, RES), data); };
+  for (const d of ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+    for (const f of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']) rmSync(new URL(`mipmap-${d}/${f}`, RES), { force: true });
+  }
+  put('mipmap-xxxhdpi', 'ic_launcher.png', render(192));
+  put('mipmap-xxxhdpi', 'ic_launcher_round.png', render(192, { radius: 96 }));
+  // Adaptive icon layer: 108dp with the logo inside the 66dp safe circle.
+  put('mipmap-xxxhdpi', 'ic_launcher_foreground.png', render(432, { radius: 0, scale: 0.58 }));
+  put('drawable', 'ic_stat_notify.png', render(96, { bg: false })); // white mark for the status bar
+  console.log('android icons written');
+}
+
+// Ringtone for the Android "Calls" notification channel (res/raw/ring.wav): soft two-note
+// bell pattern, made here so no sound file has to be downloaded.
+if (existsSync(RES)) {
+  const rate = 22050, secs = 6, n = rate * secs;
+  const pcm = Buffer.alloc(n * 2);
+  const notes = [[0, 784], [0.18, 988], [0.36, 1175], [1.0, 784], [1.18, 988], [1.36, 1175]];
+  for (let i = 0; i < n; i++) {
+    const t = i / rate, cycle = t % 3;
+    let v = 0;
+    for (const [at, f] of notes) {
+      const d = cycle - at;
+      if (d >= 0 && d < 1.2) v += Math.sin(2 * Math.PI * f * d) * Math.exp(-d * 4) * 0.28 + Math.sin(4 * Math.PI * f * d) * Math.exp(-d * 7) * 0.08;
+    }
+    pcm.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(v * 32767))), i * 2);
+  }
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVE', 8); h.write('fmt ', 12);
+  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24);
+  h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
+  put('raw', 'ring.wav', Buffer.concat([h, pcm]));
+  console.log('ring.wav written');
+}
