@@ -9,6 +9,7 @@ import { GridIcon, ReelsIcon } from '../components/Icons';
 import { useActiveStories } from '../lib/stories';
 import { useSignedUrl } from '../lib/storage';
 import StoryRing from '../components/StoryRing';
+import { followInfo, setFollowing } from '../lib/follows';
 
 function ReelTile({ reel }) {
   const url = useSignedUrl('reels', reel.poster_path);
@@ -45,6 +46,8 @@ export default function Profile() {
   const [posts, setPosts] = useState(null);
   const [reels, setReels] = useState(null);
   const [tab, setTab] = useState('posts');
+  const [follow, setFollow] = useState(null);
+  const [followBusy, setFollowBusy] = useState(false);
   const stories = useActiveStories();
 
   useEffect(() => {
@@ -53,6 +56,7 @@ export default function Profile() {
     setDetails(null);
     setPosts(null);
     setReels(null);
+    setFollow(null);
     (async () => {
       const { data } = await supabase.from('profiles').select('*').eq('username', username).maybeSingle();
       if (!alive) return;
@@ -63,6 +67,7 @@ export default function Profile() {
           fetchFeed({ author: data.id, limit: 60 }),
         ]);
         fetchReels({ author: data.id, limit: 60 }).then((r) => alive && setReels(r)).catch(() => alive && setReels([]));
+        followInfo(data.id).then((f) => alive && setFollow(f)).catch(() => {});
         if (alive) {
           setDetails(d?.[0] ?? null);
           setPosts(feed);
@@ -88,7 +93,16 @@ export default function Profile() {
         <div className="profile-info">
           <h2>{p.display_name || p.username}</h2>
           <p className="muted">@{p.username}{p.is_admin && <span className="badge">admin</span>}</p>
-          {posts && <p className="small"><strong>{posts.length}</strong> {posts.length === 1 ? 'post' : 'posts'}</p>}
+          <p className="small profile-counts">
+            {posts && <span><strong>{posts.length}</strong> {posts.length === 1 ? 'post' : 'posts'}</span>}
+            {follow && (
+              <>
+                <Link to={`/u/${p.username}/followers`}><strong>{follow.followers}</strong> {follow.followers === 1 ? 'follower' : 'followers'}</Link>
+                <Link to={`/u/${p.username}/following`}><strong>{follow.following}</strong> following</Link>
+              </>
+            )}
+          </p>
+          {!isMe && follow?.follows_me && <p className="muted small">Follows you</p>}
         </div>
       </section>
 
@@ -108,8 +122,26 @@ export default function Profile() {
             {me.is_admin && <Link className="btn mobile-only" to="/admin">Admin</Link>}
           </>
         ) : (
+          <>
           <button
-            className="btn primary"
+            className={`btn${follow?.i_follow ? '' : ' primary'}`}
+            disabled={!follow || followBusy}
+            onClick={async () => {
+              const next = !follow.i_follow;
+              setFollowBusy(true);
+              try {
+                await setFollowing(me.id, person.id, next);
+                setFollow({ ...follow, i_follow: next, followers: follow.followers + (next ? 1 : -1) });
+              } catch (err) {
+                alert(err.message);
+              }
+              setFollowBusy(false);
+            }}
+          >
+            {follow?.i_follow ? 'Following' : follow?.follows_me ? 'Follow back' : 'Follow'}
+          </button>
+          <button
+            className="btn"
             onClick={async () => {
               try {
                 navigate(`/chats/${await openDm(person.id)}`);
@@ -120,6 +152,8 @@ export default function Profile() {
           >
             Message
           </button>
+          <Link className="btn" to={`/snaps/new?to=${person.id}`}>Snap</Link>
+          </>
         )}
       </div>
 

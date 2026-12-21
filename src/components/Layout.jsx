@@ -4,7 +4,8 @@ import { useAuth } from '../lib/auth';
 import { useChats } from '../lib/chats';
 import { APP_NAME } from '../config';
 import Avatar from './Avatar';
-import { ChatIcon, CreateIcon, HeartIcon, HomeIcon, ReelsIcon, SearchIcon, ShieldIcon } from './Icons';
+import { CameraIcon, ChatIcon, CreateIcon, HeartIcon, HomeIcon, ReelsIcon, SearchIcon, ShieldIcon } from './Icons';
+import { useSnaps } from '../lib/snaps';
 import { useNotifications } from '../lib/notifications';
 import { useRoom } from '../lib/rooms';
 
@@ -29,6 +30,7 @@ export default function Layout() {
   const { profile } = useAuth();
   const { totalUnread } = useChats();
   const { unread: notifUnread } = useNotifications();
+  const { unopened: snapsNew } = useSnaps();
   const { pathname } = useLocation();
   const inRoom = /^\/chats\/(?!new$|new-group$)[^/]+$/.test(pathname);
   const inReels = /^\/reels(\/|$)/.test(pathname);
@@ -48,7 +50,13 @@ export default function Layout() {
         </span>
       ),
     },
-    // On phones the heart sits in the top bar instead (like Instagram).
+    // On phones Snaps and the heart sit in the top bar instead.
+    {
+      to: '/snaps',
+      label: 'Snaps',
+      icon: <span className="icon-badge"><CameraIcon /><Badge n={snapsNew} /></span>,
+      desktopOnly: true,
+    },
     {
       to: '/notifications',
       label: 'Notifications',
@@ -64,6 +72,9 @@ export default function Layout() {
     <div className={`shell${inRoom ? ' in-room' : ''}${inReels ? ' in-reels' : ''}`}>
       <header className="topbar">
         <RoomButton className="brand" />
+        <NavLink to="/snaps" className="icon-btn topbar-heart topbar-snaps" aria-label={`Snaps${snapsNew ? ` (${snapsNew} new)` : ''}`}>
+          <span className="icon-badge"><CameraIcon /><Badge n={snapsNew} /></span>
+        </NavLink>
         <NavLink to="/notifications" className="icon-btn topbar-heart" aria-label={`Notifications${notifUnread ? ` (${notifUnread} new)` : ''}`}>
           <span className="icon-badge"><HeartIcon /><Badge n={notifUnread} /></span>
         </NavLink>

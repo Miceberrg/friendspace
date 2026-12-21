@@ -3,7 +3,7 @@ import { fetchGifs } from '../lib/gifs';
 import { CloseIcon } from './Icons';
 
 // Panel above the chat box: trending GIFs, or search results as you type. Tap one to send it.
-export default function GifPicker({ customerId, onPick, onClose }) {
+export default function GifPicker({ customerId, onPick, onClose, kind = 'gifs' }) {
   const [q, setQ] = useState('');
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
@@ -20,7 +20,7 @@ export default function GifPicker({ customerId, onPick, onClose }) {
     setLoading(true);
     const t = setTimeout(async () => {
       try {
-        const r = await fetchGifs({ q: q.trim(), page: 1, customerId });
+        const r = await fetchGifs({ q: q.trim(), page: 1, customerId, kind });
         if (!alive) return;
         setItems(r.items); setHasNext(r.hasNext); setPage(1); setError('');
       } catch (err) {
@@ -29,12 +29,12 @@ export default function GifPicker({ customerId, onPick, onClose }) {
       if (alive) setLoading(false);
     }, q ? 450 : 0);
     return () => { alive = false; clearTimeout(t); };
-  }, [q, customerId]);
+  }, [q, customerId, kind]);
 
   async function more() {
     setLoading(true);
     try {
-      const r = await fetchGifs({ q: q.trim(), page: page + 1, customerId });
+      const r = await fetchGifs({ q: q.trim(), page: page + 1, customerId, kind });
       setItems((cur) => [...cur, ...r.items.filter((x) => !cur.some((c) => c.id === x.id))]);
       setHasNext(r.hasNext); setPage(page + 1);
     } catch (err) { setError(err.message); }
@@ -54,7 +54,7 @@ export default function GifPicker({ customerId, onPick, onClose }) {
             <img src={g.thumb.url} alt={g.title} loading="lazy" />
           </button>
         ))}
-        {!loading && !error && items.length === 0 && <p className="muted small">No GIFs found.</p>}
+        {!loading && !error && items.length === 0 && <p className="muted small">Nothing found.</p>}
         {error && <p className="error small">{error}</p>}
       </div>
       <div className="gif-foot">

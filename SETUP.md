@@ -288,3 +288,16 @@ Then ♡ → **Turn on notifications** on each phone. Calls and notifications wo
 - New people who sign up with a room's code land only in that room. People only see others they share a room with.
 - Only the overall admin removes members, resets passwords or takes admin away. The overall admin is in every room
   (mute room Everyone chats you don't want pushes from).
+
+## Following + snaps
+Nothing to set up — it's live. How to test (two phones or a phone + PC, two accounts in the same room):
+1. **Follow:** open a friend's profile → **Follow**. They get "started following you". Their next post shows a
+   "X posted" notification for you, and Home → **Following** shows only people you follow.
+2. **Snap:** tap the 📷 icon at the top (phone) or **Snaps** in the sidebar (PC) → **New snap**.
+   Tap the round button for a photo, hold it for a video (up to 10 s), or pick from your gallery.
+   Add a caption (**Aa**), emoji (😀), stickers (**STK**) or GIFs (**GIF**) — drag them, use ＋/－ to resize.
+   **Send to ➜**, tick people, **Send**.
+3. Your friend sees a red "New snap" + badge, opens it (photos stay 10 s, tap to skip), can replay it once from the
+   list, then it's gone. You see Delivered → Opened → Replayed. Snap each other on days in a row for 🔥 streaks.
+- Snap files are deleted within about an hour after they've been viewed (or after 30 days if never opened).
+- A website can't detect screenshots, so there are no screenshot alerts.

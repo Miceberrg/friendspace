@@ -40,7 +40,7 @@ function reply(status: number, body: Record<string, unknown>) {
 
 // Every storage bucket that may hold a member's files in a "<user id>/..." folder.
 // Add new buckets here as later phases create them.
-const USER_BUCKETS = ["avatars", "posts", "stories", "reels"];
+const USER_BUCKETS = ["avatars", "posts", "stories", "reels", "snaps"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -88,6 +88,8 @@ Deno.serve(async (req) => {
     await removeFiles(admin, "posts", (posts ?? []).flatMap((p) => (p.image_paths as string[]) ?? []));
     const { data: stories } = await admin.from("stories").select("media_path").eq("room_id", roomId);
     await removeFiles(admin, "stories", (stories ?? []).map((s) => s.media_path as string));
+    const { data: snaps } = await admin.from("snaps").select("media_path").eq("room_id", roomId);
+    await removeFiles(admin, "snaps", (snaps ?? []).map((s) => s.media_path as string));
     const { data: convs } = await admin.from("conversations").select("id, avatar_path").eq("room_id", roomId);
     const convIds = (convs ?? []).map((c) => c.id as string);
     const chatFiles = (convs ?? []).map((c) => c.avatar_path as string);

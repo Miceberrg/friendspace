@@ -32,5 +32,19 @@ Deno.serve(async (req) => {
     deleted += expired.length;
   }
 
-  return new Response(JSON.stringify({ deleted }), { headers: { "Content-Type": "application/json" } });
+  // Snaps: once everyone has opened (and replayed or let the replay time pass), or after 30 days,
+  // the file goes. The row stays a week so the sender still sees "Opened"; streaks live in snap_log.
+  let snapFiles = 0;
+  for (let round = 0; round < 10; round++) {
+    const { data: done, error } = await admin.rpc("snaps_to_clean");
+    if (error) return new Response(error.message, { status: 500 });
+    if (!done?.length) break;
+    await admin.storage.from("snaps").remove(done.map((s: { media_path: string }) => s.media_path));
+    await admin.from("snaps").update({ media_path: null }).in("id", done.map((s: { id: string }) => s.id));
+    snapFiles += done.length;
+  }
+  const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
+  await admin.from("snaps").delete().is("media_path", null).lt("created_at", weekAgo);
+
+  return new Response(JSON.stringify({ deleted, snapFiles }), { headers: { "Content-Type": "application/json" } });
 });

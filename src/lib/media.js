@@ -47,7 +47,7 @@ export async function compressImageInfo(file, opts) {
   return info;
 }
 
-function pickVideoMime() {
+export function pickVideoMime() {
   const options = [
     'video/mp4;codecs=avc1.42E01F,mp4a.40.2',
     'video/mp4',

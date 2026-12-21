@@ -2,10 +2,10 @@ import { supabase } from './supabase';
 import { compressImageInfo } from './media';
 import { roomId } from './rooms';
 
-export async function fetchFeed({ before = null, author = null, post = null, limit = 10 } = {}) {
-  const { data, error } = await supabase.rpc('get_feed', {
-    p_before: before, p_author: author, p_post: post, p_limit: limit, p_room: roomId(),
-  });
+export async function fetchFeed({ before = null, author = null, post = null, limit = 10, following = false } = {}) {
+  const args = { p_before: before, p_author: author, p_post: post, p_limit: limit, p_room: roomId() };
+  if (following) args.p_following = true;
+  const { data, error } = await supabase.rpc('get_feed', args);
   if (error) throw error;
   return data ?? [];
 }

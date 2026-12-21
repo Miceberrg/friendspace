@@ -9,12 +9,14 @@ import Avatar from '../components/Avatar';
 
 // Likes and story views of the same thing are grouped: "Sara and 3 others liked your post".
 const GROUPED = new Set(['post_like', 'reel_like', 'story_view']);
+// "Sara and 2 others started following you" (follows grouped together, not per post)
+const groupKey = (n) => (n.kind === 'follow' ? 'follow' : `${n.kind}:${n.post_id ?? n.reel_id ?? n.story_id}`);
 
 function group(rows) {
   const out = [];
   const byKey = new Map();
   for (const n of rows) {
-    const key = GROUPED.has(n.kind) ? `${n.kind}:${n.post_id ?? n.reel_id ?? n.story_id}` : `one:${n.id}`;
+    const key = GROUPED.has(n.kind) || n.kind === 'follow' ? groupKey(n) : `one:${n.id}`;
     const g = byKey.get(key);
     if (g) {
       g.others.push(n);
@@ -46,6 +48,9 @@ function describe(n) {
     case 'story_view': return [<>{who} viewed your story.</>, `/stories/${n.user_id}`];
     case 'mention': return [<>{who} mentioned you{n.conv?.name ? <> in <strong>{n.conv.name}</strong></> : null}: {n.snippet}</>,
       n.conversation_id ? `/chats/${n.conversation_id}` : n.post_id ? `/p/${n.post_id}` : `/reels/${n.reel_id}`];
+    case 'follow': return [<>{who} started following you.</>, `/u/${n.actor?.username}`];
+    case 'new_post': return [<>{who} posted{n.snippet ? <>: {n.snippet}</> : ' a photo.'}</>, `/p/${n.post_id}`];
+    case 'new_reel': return [<>{who} posted a reel{n.snippet ? <>: {n.snippet}</> : '.'}</>, `/reels/${n.reel_id}`];
     case 'birthday': return [<>It's <strong>{n.actor?.display_name || n.actor?.username}</strong>'s birthday today 🎂</>, `/u/${n.actor?.username}`];
     default: return [who, '/'];
   }

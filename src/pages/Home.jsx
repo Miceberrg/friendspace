@@ -10,23 +10,30 @@ export default function Home() {
   const [posts, setPosts] = useState(null);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [feed, setFeedState] = useState(() => localStorage.getItem('fs-feed') === 'following' ? 'following' : 'everyone');
+  const following = feed === 'following';
   const sentinel = useRef(null);
+  const setFeed = (f) => { localStorage.setItem('fs-feed', f); setFeedState(f); };
 
   useEffect(() => {
-    fetchFeed({ limit: 10 }).then((p) => {
+    let alive = true;
+    setPosts(null);
+    fetchFeed({ limit: 10, following }).then((p) => {
+      if (!alive) return;
       setPosts(p);
       setHasMore(p.length === 10);
     });
-  }, []);
+    return () => { alive = false; };
+  }, [following]);
 
   const loadMore = useCallback(async () => {
     if (!posts?.length || loadingMore || !hasMore) return;
     setLoadingMore(true);
-    const more = await fetchFeed({ before: posts[posts.length - 1].created_at, limit: 10 });
+    const more = await fetchFeed({ before: posts[posts.length - 1].created_at, limit: 10, following });
     setPosts((prev) => [...prev, ...more.filter((m) => !prev.some((p) => p.id === m.id))]);
     setHasMore(more.length === 10);
     setLoadingMore(false);
-  }, [posts, loadingMore, hasMore]);
+  }, [posts, loadingMore, hasMore, following]);
 
   useEffect(() => {
     const el = sentinel.current;
@@ -40,8 +47,18 @@ export default function Home() {
     <div className="page feed">
       <InstallBanner />
       <StoryBar />
+      <div className="feed-tabs" role="tablist">
+        <button role="tab" aria-selected={!following} className={!following ? 'on' : ''} onClick={() => setFeed('everyone')}>Everyone</button>
+        <button role="tab" aria-selected={following} className={following ? 'on' : ''} onClick={() => setFeed('following')}>Following</button>
+      </div>
       {posts === null ? (
         <div className="spinner" />
+      ) : posts.length === 0 && following ? (
+        <div className="card center">
+          <p><strong>Nothing here yet.</strong></p>
+          <p className="muted">Follow people from their profile to see their posts here.</p>
+          <Link className="btn primary" to="/search">Find people</Link>
+        </div>
       ) : posts.length === 0 ? (
         <div className="card center">
           <p><strong>No posts yet.</strong></p>

@@ -21,11 +21,11 @@ function pickFile(item, sizes) {
   return null;
 }
 
-export async function fetchGifs({ q = '', page = 1, customerId }) {
+export async function fetchGifs({ q = '', page = 1, customerId, kind = 'gifs' }) {
   if (!KEY) throw new Error('GIFs are not set up yet.');
   const params = new URLSearchParams({ page: String(page), per_page: '24', customer_id: customerId || 'anon' });
   if (q) params.set('q', q);
-  const url = `${BASE}/${KEY}/gifs/${q ? 'search' : 'trending'}?${params}`;
+  const url = `${BASE}/${KEY}/${kind}/${q ? 'search' : 'trending'}?${params}`;
   const res = await fetch(url);
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.result === false) {
@@ -34,7 +34,7 @@ export async function fetchGifs({ q = '', page = 1, customerId }) {
   }
   const list = json.data?.data ?? [];
   const items = list
-    .filter((it) => !it.type || it.type === 'gif')
+    .filter((it) => !it.type || it.type === 'gif' || it.type === 'sticker')
     .map((it) => ({
       id: it.id ?? it.slug,
       title: it.title || 'GIF',

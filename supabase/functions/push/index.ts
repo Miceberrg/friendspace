@@ -3,6 +3,7 @@
 // database (triggers via pg_net) with the internal secret in "x-cron-secret".
 //   { notification_id }  -> push one in-app notification to its owner
 //   { message_id }       -> push a chat message to the other members (unless they muted the chat)
+//   { snap_id }          -> tell each recipient they got a snap
 //   { action: "setup" }  -> create the push key pair once (kept in app_settings; private half never leaves)
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -62,6 +63,9 @@ Deno.serve(async (req) => {
       group_add: [`${who} added you to ${n.conv?.name ?? "a group"}`, `/chats/${n.conversation_id}`],
       story_view: [`${who} viewed your story`, `/notifications`],
       birthday: [`It's ${who}'s birthday today 🎂`, `/u/${n.actor?.username ?? ""}`],
+      follow: [`${who} started following you`, `/u/${n.actor?.username ?? ""}`],
+      new_post: [`${who} posted${n.snippet ? `: ${n.snippet}` : " a photo"}`, `/p/${n.post_id}`],
+      new_reel: [`${who} posted a reel${n.snippet ? `: ${n.snippet}` : ""}`, `/reels/${n.reel_id}`],
       mention: [`${who} mentioned you${n.conv?.name ? ` in ${n.conv.name}` : ""}: ${n.snippet ?? ""}`,
         n.conversation_id ? `/chats/${n.conversation_id}` : n.post_id ? `/p/${n.post_id}` : `/reels/${n.reel_id}`],
     };
@@ -105,6 +109,23 @@ Deno.serve(async (req) => {
         call: true,
       } as typeof payload;
     }
+  }
+
+  // ---------- a snap ----------
+  if (body.snap_id) {
+    const { data: sn } = await db.from("snaps")
+      .select("id, sender_id, media_type, sender:profiles(username, display_name)")
+      .eq("id", body.snap_id).maybeSingle();
+    if (!sn) return json(200, { skipped: "gone" });
+    const { data: rs } = await db.from("snap_recipients").select("user_id").eq("snap_id", sn.id);
+    recipients = (rs ?? []).map((r) => r.user_id);
+    const who = name(sn.sender);
+    payload = {
+      title: `📸 ${who}`,
+      body: sn.media_type === "video" ? "sent you a video snap" : "sent you a snap",
+      url: "/snaps",
+      tag: `snap-${sn.sender_id}`,
+    };
   }
 
   if (!payload || !recipients.length) return json(200, { sent: 0 });

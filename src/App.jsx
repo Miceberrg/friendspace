@@ -5,6 +5,7 @@ import { ChatsProvider } from './lib/chats';
 import { NotificationsProvider } from './lib/notifications';
 import { CallProvider } from './lib/call';
 import { RoomProvider, useRoom } from './lib/rooms';
+import { SnapsProvider } from './lib/snaps';
 
 import Layout from './components/Layout';
 import Login from './pages/Login';
@@ -32,6 +33,10 @@ const NewReel = lazy(() => import('./pages/NewReel'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Call = lazy(() => import('./pages/Call'));
 const Rooms = lazy(() => import('./pages/Rooms'));
+const FollowList = lazy(() => import('./pages/FollowList'));
+const Snaps = lazy(() => import('./pages/Snaps'));
+const SnapCamera = lazy(() => import('./pages/SnapCamera'));
+const SnapViewer = lazy(() => import('./pages/SnapViewer'));
 const RoomSettings = lazy(() => import('./pages/RoomSettings'));
 const Loading = () => <div className="splash"><div className="spinner" aria-label="Loading" /></div>;
 
@@ -77,6 +82,7 @@ function Member({ profile }) {
   return (
     <ChatsProvider userId={profile.id} room={room.id}>
      <NotificationsProvider userId={profile.id}>
+     <SnapsProvider userId={profile.id} room={room.id}>
       <CallProvider>
       <Suspense fallback={<Loading />}>
       <Routes key={room.id}>
@@ -95,6 +101,9 @@ function Member({ profile }) {
           <Route path="chats/:id" element={<ChatRoom />} />
           <Route path="chats/:id/info" element={<GroupInfo />} />
           <Route path="u/:username" element={<Profile />} />
+          <Route path="u/:username/followers" element={<FollowList which="followers" />} />
+          <Route path="u/:username/following" element={<FollowList which="following" />} />
+          <Route path="snaps" element={<Snaps />} />
           <Route path="settings" element={<EditProfile />} />
           <Route path="rooms" element={<Rooms />} />
           <Route path="room" element={<RoomSettings />} />
@@ -102,11 +111,14 @@ function Member({ profile }) {
         </Route>
         {/* Stories are full screen, outside the normal layout. */}
         <Route path="stories/:userId" element={<StoryViewer />} />
+        <Route path="snaps/new" element={<SnapCamera />} />
+        <Route path="snaps/view/:userId" element={<SnapViewer />} />
         <Route path="chats/:id/call" element={<Call />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
       </CallProvider>
+     </SnapsProvider>
      </NotificationsProvider>
     </ChatsProvider>
   );

@@ -88,7 +88,7 @@ All three: realtime text, images, replies, call button, unread counts.
 
 ## Profiles & search
 - Picture, username, bio. Optional birthdate + gender, each with privacy toggle (hidden default).
-- Search people by name/username. No follow system: everyone sees everyone.
+- Search people by name/username. Everyone in a room can see everyone in it; following (migration 011) is only a feed filter + "X posted" notifications.
 
 ## Notifications (Phase 5)
 Likes, comments, shares, new DMs, group adds, story views, birthdays (only if visible).
@@ -223,3 +223,14 @@ In-app notification screen + push when installed.
   (RoomProvider, roomId(), roomProfiles()), pages Rooms (/rooms: switch/create/join) + RoomSettings (/room).
   Signup puts the new account in the room whose code was used (user_metadata.room_id). The old
   app_settings invite_code row is gone; admin_get/set_invite_code now read/write the Main room.
+- FOLLOWING + SNAPS (migration 011, applied; push/cleanup-stories/admin functions deployed). Owner chose: following =
+  feed filter only (Home tabs Everyone/Following, `get_feed(p_following)`), follower/following lists
+  (/u/:username/followers|following), notifications kinds follow/new_post/new_reel (followers in that room only).
+  Snaps (Snapchat-style) = pick people in the current room; open once + ONE replay within 10 min (`open_snap` RPC sets
+  opened_at then replayed_at); file readable only by sender or during that window (`can_view_snap_file`); captions,
+  emoji + KLIPY sticker/GIF overlays stored as JSON (`snaps.stickers`, positions 0–1), 10 s video, Delivered/Opened/
+  Replayed status, 🔥 streaks from `snap_log` (both snapped on consecutive Asia/Dhaka days; no client access).
+  Files removed hourly by cleanup-stories via `snaps_to_clean()`; rows kept a week. Push via `_push({snap_id})`.
+  Pages: /snaps (list), /snaps/new (camera+editor+send-to), /snaps/view/:userId. SnapViewer must never call
+  open_snap twice for one snap (it uses up the replay) — it caches the promise in a ref.
+  Live-tested: 31 SQL checks (trial) + 19 client checks + browser UI. Camera itself untested (pane blocks it).
