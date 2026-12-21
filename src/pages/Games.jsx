@@ -382,7 +382,7 @@ function Leaderboard() {
           <button key={k} type="button" className={`chip${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>{label}</button>
         ))}
       </div>
-      <p className="muted small">+10 for every game played. Chess win/loss ±50, checkers ±25. Impostor: winners get
+      <p className="muted small">Every room has its own Game Points. +10 for every game played. Chess win/loss ±50, checkers ±25. Impostor: winners get
         +25 × number of players, losers −25. Casual games and practice vs the computer don’t count.</p>
       {rows === null ? <div className="spinner" /> : rows.length === 0 ? <p className="muted small">No games played yet in this room.</p> : (
         <ol className="list leaderboard">

@@ -127,8 +127,10 @@ export const leaderboard = (kind) => rpc('game_leaderboard', { p_kind: kind, p_r
 // ---------- Game Points (migration 013) ----------
 // +10 for every game played; chess win/loss ±50, checkers ±25; Impostor winners +25 × players, losers −25.
 export const POINT_KINDS = ['chess', 'checkers', 'impostor'];
+// Game Points are separate for every room: these are the points in the room you're in now.
 export async function pointsOf(userId) {
-  const { data } = await supabase.from('game_points').select('kind, points, games, wins, losses, draws').eq('user_id', userId);
+  const { data } = await supabase.from('game_points').select('kind, points, games, wins, losses, draws')
+    .eq('user_id', userId).eq('room_id', roomId());
   const rows = data ?? [];
   return { total: rows.reduce((t, r) => t + r.points, 0), byKind: Object.fromEntries(rows.map((r) => [r.kind, r])) };
 }

@@ -255,7 +255,8 @@ In-app notification screen + push when installed.
   `_finish_game` → `_tournament_game_done` (locks the tournament row so the next round is made exactly once). Tournament
   games can't be aborted and housekeeping never auto-aborts them. Notification kind `tournament_match`.
   UI: /games = your games + 4 sections (?s=challenge|rooms|tournaments|top|history), /games/t/:id bracket, profile
-  "N Game Points" (tap for per-game). Game room shows Chess/Checkers/Impostor cards locked until enough people joined.
+  "N Game Points" (tap for per-game). Migration 015 (applied): game_points has room_id — points, leaderboards and the
+  profile pill are PER ROOM (current room); old points were rebuilt from game_players.points into each game's room. Game room shows Chess/Checkers/Impostor cards locked until enough people joined.
   Chess pieces = Cburnett SVG set (BSD) in ChessBoard.jsx — phones drew ♟ as a black emoji, so never use text glyphs.
   Tested: 6 SQL groups (trial) + browser UI.
 - ANDROID APP (Capacitor 9, `android/`, appId com.friendspace.app). Owner chose: free APK sideload (no Play Store, no iPhone
