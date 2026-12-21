@@ -445,3 +445,31 @@ begin
     execute format('revoke execute on function %s from public, anon, authenticated', f);
   end loop;
 end $$;
+
+-- ---------- Games already finished before this change count too ----------
+do $$
+declare g record; p record; n integer; imp uuid; won boolean; lost boolean; d integer; base integer;
+begin
+  for g in select * from public.games where status = 'finished' and rated loop
+    select count(*) into n from public.game_players where game_id = g.id;
+    imp := null;
+    if g.kind = 'impostor' then select impostor_id into imp from public.impostor_answers where game_id = g.id; end if;
+    base := case g.kind when 'chess' then 50 else 25 end;
+    for p in select user_id, seat from public.game_players where game_id = g.id loop
+      if g.kind = 'impostor' then
+        won  := (g.result = 'group' and p.user_id is distinct from imp) or (g.result = 'impostor' and p.user_id = imp);
+        lost := not won;
+        d := 10 + case when won then 25 * n else -25 end;
+      else
+        won  := (g.result = '1-0' and p.seat = 0) or (g.result = '0-1' and p.seat = 1);
+        lost := (g.result = '1-0' and p.seat = 1) or (g.result = '0-1' and p.seat = 0);
+        d := 10 + case when won then base when lost then -base else 0 end;
+      end if;
+      insert into public.game_points as gp (user_id, kind, points, games, wins, losses, draws)
+      values (p.user_id, g.kind, d, 1, won::int, lost::int, (not won and not lost)::int)
+      on conflict (user_id, kind) do update set points = gp.points + excluded.points, games = gp.games + 1,
+        wins = gp.wins + excluded.wins, losses = gp.losses + excluded.losses, draws = gp.draws + excluded.draws;
+      update public.game_players set points = d where game_id = g.id and user_id = p.user_id;
+    end loop;
+  end loop;
+end $$;

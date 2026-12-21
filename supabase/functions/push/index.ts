@@ -67,6 +67,7 @@ Deno.serve(async (req) => {
       new_post: [`${who} posted${n.snippet ? `: ${n.snippet}` : " a photo"}`, `/p/${n.post_id}`],
       new_reel: [`${who} posted a reel${n.snippet ? `: ${n.snippet}` : ""}`, `/reels/${n.reel_id}`],
       game_invite: [`${who} challenged you to ${n.snippet === "checkers" ? "checkers" : "chess"} ♟`, `/games/${n.game_id}`],
+      tournament_match: [`🏆 Your tournament match vs ${who} is ready${n.snippet ? ` (${n.snippet})` : ""}`, `/games/${n.game_id}`],
       game_turn: [`Your move vs ${who} (${n.snippet === "checkers" ? "checkers" : "chess"})`, `/games/${n.game_id}`],
       mention: [`${who} mentioned you${n.conv?.name ? ` in ${n.conv.name}` : ""}: ${n.snippet ?? ""}`,
         n.conversation_id ? `/chats/${n.conversation_id}` : n.post_id ? `/p/${n.post_id}` : `/reels/${n.reel_id}`],

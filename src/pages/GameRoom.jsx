@@ -109,7 +109,8 @@ export default function GameRoom() {
 }
 
 function HostSetup({ roomId, members, online, me, onError, again }) {
-  const [kind, setKind] = useState('impostor');
+  const [kind, setKind] = useState(null);
+  const [casual, setCasual] = useState(false);
   const [picked, setPicked] = useState(null);
   const [clock, setClock] = useState('10+0');
   const [cats, setCats] = useState([]);
@@ -133,7 +134,7 @@ function HostSetup({ roomId, members, online, me, onError, again }) {
     setBusy(true);
     try {
       await startRoomGame(roomId, {
-        kind, players: chosen, category: cat,
+        kind, players: chosen, category: cat, rated: !casual,
         clock: kind === 'impostor' ? null : TIME_CONTROLS.find((t) => t.id === clock),
       });
       setPicked(null);
@@ -147,13 +148,20 @@ function HostSetup({ roomId, members, online, me, onError, again }) {
   return (
     <div className="card game-setup">
       <h3>{again ? 'Play again' : 'Start a game'} <span className="muted small">(you&apos;re the host 👑)</span></h3>
-      <div className="chips">
-        {['impostor', 'chess', 'checkers'].map((k) => (
-          <button key={k} type="button" className={`chip${kind === k ? ' on' : ''}`} onClick={() => { setKind(k); setPicked(null); }}>
-            {GAME_ICONS[k]} {GAME_NAMES[k]}
-          </button>
-        ))}
+      <div className="games-sections three">
+        {[['chess', 2], ['checkers', 2], ['impostor', 3]].map(([k, min]) => {
+          const missing = Math.max(0, min - members.length);
+          return (
+            <button key={k} type="button" disabled={missing > 0}
+              className={`games-section card${kind === k ? ' on' : ''}`} onClick={() => { setKind(k); setPicked(null); }}>
+              <span className="gs-icon" aria-hidden>{GAME_ICONS[k]}</span>
+              <strong>{GAME_NAMES[k]}</strong>
+              <span className="muted small">{missing > 0 ? `Waiting for ${missing} more` : k === 'impostor' ? '3–12 players' : '2 players'}</span>
+            </button>
+          );
+        })}
       </div>
+      {!kind ? <p className="muted small center">Pick a game. Games unlock once enough people have joined the room.</p> : <>
       {kind === 'impostor' ? (
         <>
           <label className="small muted">Word pack</label>
@@ -191,7 +199,11 @@ function HostSetup({ roomId, members, online, me, onError, again }) {
         <p className="muted small">Everyone gets the same secret word except one impostor, who only sees the category. Two rounds of one-word
           clues, then vote. If the impostor is caught, they can still win by guessing the word.</p>
       )}
+      <label className="check-row small">
+        <input type="checkbox" checked={casual} onChange={(e) => setCasual(e.target.checked)} /> Casual — no Game Points won or lost
+      </label>
       <button className="btn primary full" disabled={busy || !ok} onClick={start}>Start {GAME_NAMES[kind]}</button>
+      </>}
     </div>
   );
 }

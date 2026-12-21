@@ -23,7 +23,7 @@ export const timeLabel = (g) => {
   return g.increment_ms ? `${m} min +${g.increment_ms / 1000}s` : `${m} min`;
 };
 
-const PLAYER_SELECT = 'user_id, seat, rating_before, rating_after, profile:profiles(id, username, display_name, avatar_path)';
+const PLAYER_SELECT = 'user_id, seat, points, profile:profiles(id, username, display_name, avatar_path)';
 export const GAME_SELECT = `*, players:game_players(${PLAYER_SELECT})`;
 
 const sortPlayers = (g) => (g ? { ...g, players: [...(g.players ?? [])].sort((a, b) => a.seat - b.seat) } : g);
@@ -45,7 +45,7 @@ export function useGame(id) {
     const ch = supabase.channel(`game:${id}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${id}` }, ({ new: row }) => {
         setGame((cur) => (cur && row.updated_at >= cur.updated_at ? { ...cur, ...row } : cur));
-        // Ratings are written to game_players when a game ends.
+        // Points are written to game_players when a game ends.
         if (row.status === 'finished') load();
       })
       .subscribe();
@@ -111,10 +111,10 @@ export const gameRoomForChat = (convId) => rpc('game_room_for_chat', { p_conv: c
 export const joinGameRoom = (id) => rpc('join_game_room', { p_gr: id });
 export const leaveGameRoom = (id) => rpc('leave_game_room', { p_gr: id });
 export const gameRoomMembers = (id) => rpc('game_room_members', { p_gr: id });
-export const startRoomGame = (gr, { kind, players, clock, category }) =>
+export const startRoomGame = (gr, { kind, players, clock, category, rated = true }) =>
   rpc('game_room_start', {
     p_gr: gr, p_kind: kind, p_players: players, p_clock_ms: clock?.ms ?? null,
-    p_increment_ms: clock?.inc ?? 0, p_category: category || null,
+    p_increment_ms: clock?.inc ?? 0, p_category: category || null, p_rated: rated,
   });
 export const endRoomGame = (gr) => rpc('game_room_end_game', { p_gr: gr });
 export const impostorCategories = () => rpc('impostor_categories', {});
@@ -123,6 +123,37 @@ export const impostorVote = (g, target) => rpc('impostor_vote', { p_game: g, p_t
 export const impostorGuess = (g, word) => rpc('impostor_guess', { p_game: g, p_word: word });
 export const impostorSkip = (g) => rpc('impostor_host_skip', { p_game: g });
 export const leaderboard = (kind) => rpc('game_leaderboard', { p_kind: kind, p_room: roomId() });
+
+// ---------- Game Points (migration 013) ----------
+// +10 for every game played; chess win/loss ±50, checkers ±25; Impostor winners +25 × players, losers −25.
+export const POINT_KINDS = ['chess', 'checkers', 'impostor'];
+export async function pointsOf(userId) {
+  const { data } = await supabase.from('game_points').select('kind, points, games, wins, losses, draws').eq('user_id', userId);
+  const rows = data ?? [];
+  return { total: rows.reduce((t, r) => t + r.points, 0), byKind: Object.fromEntries(rows.map((r) => [r.kind, r])) };
+}
+export const fmtPoints = (n) => (n ?? 0).toLocaleString('en-US');
+
+// ---------- Tournaments (knockout) ----------
+export const TOURNAMENT_SELECT = '*, players:tournament_players(user_id, out_round, joined_at, profile:profiles(id, username, display_name, avatar_path)), matches:tournament_matches(*)';
+export const createTournament = ({ name, kind, clock, max }) =>
+  rpc('create_tournament', { p_name: name, p_kind: kind, p_clock_ms: clock.ms, p_increment_ms: clock.inc, p_max: max, p_room: roomId() });
+export const joinTournament = (id) => rpc('join_tournament', { p_t: id });
+export const leaveTournament = (id) => rpc('leave_tournament', { p_t: id });
+export const startTournament = (id) => rpc('start_tournament', { p_t: id });
+export const cancelTournament = (id) => rpc('cancel_tournament', { p_t: id });
+export const decideMatch = (match, winner) => rpc('tournament_decide', { p_match: match, p_winner: winner });
+export async function roomTournaments() {
+  const { data } = await supabase.from('tournaments')
+    .select('id, name, kind, status, clock_ms, increment_ms, max_players, round, winner_id, created_at, players:tournament_players(user_id)')
+    .eq('room_id', roomId()).order('created_at', { ascending: false }).limit(40);
+  return data ?? [];
+}
+export async function fetchTournament(id) {
+  const { data, error } = await supabase.from('tournaments').select(TOURNAMENT_SELECT).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
 
 // My challenges + games in progress (this room or any room I'm a player in).
 export async function myGames(userId) {

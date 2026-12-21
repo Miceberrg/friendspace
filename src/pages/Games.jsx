@@ -7,34 +7,67 @@ import { timeAgo } from '../lib/format';
 import Avatar from '../components/Avatar';
 import GameHistory from '../components/GameHistory';
 import {
-  GAME_ICONS, GAME_NAMES, TIME_CONTROLS, createChallenge, createGameRoom, leaderboard, myGames,
-  openGameRooms, pname, timeLabel,
+  GAME_ICONS, GAME_NAMES, TIME_CONTROLS, createChallenge, createGameRoom, createTournament, fmtPoints, leaderboard,
+  myGames, openGameRooms, pname, pointsOf, roomTournaments, timeLabel,
 } from '../lib/games';
 
-const TABS = [['play', 'Play'], ['rooms', 'Game rooms'], ['top', 'Leaderboard'], ['history', 'History']];
+// Games home: your games in progress + 4 sections (Challenge, Create a Room, Tournament, Leaderboard).
+const SECTIONS = [
+  ['challenge', '⚔️', 'Challenge', 'Chess or checkers, 1-on-1'],
+  ['rooms', '🎲', 'Create a Room', 'Chess, checkers or Impostor with a group'],
+  ['tournaments', '🏆', 'Tournament', 'Knockout cup for chess or checkers'],
+  ['top', '📊', 'Leaderboard', 'Game Points for every game'],
+];
 
 export default function Games() {
   const [params, setParams] = useSearchParams();
-  const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'play';
+  const s = params.get('s');
+  const section = SECTIONS.find(([k]) => k === s) ?? (s === 'history' ? ['history', '🕘', 'History'] : null);
+  const go = (k) => setParams(k ? { s: k } : {}, { replace: false });
+
+  if (!section) return <Home go={go} />;
   return (
     <div className="page narrow games-page">
-      <div className="page-head"><h2>🎮 Games</h2></div>
-      <div className="feed-tabs" role="tablist">
-        {TABS.map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''}
-            onClick={() => setParams(k === 'play' ? {} : { tab: k }, { replace: true })}>{label}</button>
-        ))}
+      <div className="page-head">
+        <button type="button" className="icon-btn" onClick={() => go(null)} aria-label="Back to games">←</button>
+        <h2>{section[1]} {section[2]}</h2>
       </div>
-      {tab === 'play' && <Play />}
-      {tab === 'rooms' && <Rooms />}
-      {tab === 'top' && <Leaderboard />}
-      {tab === 'history' && <MyHistory />}
+      {section[0] === 'challenge' && <Challenge />}
+      {section[0] === 'rooms' && <Rooms />}
+      {section[0] === 'tournaments' && <Tournaments />}
+      {section[0] === 'top' && <Leaderboard />}
+      {section[0] === 'history' && <MyHistory />}
     </div>
   );
 }
 
-// ---------- Play: my games, challenge a friend, vs computer ----------
-function Play() {
+function Home({ go }) {
+  const { profile: me } = useAuth();
+  const [points, setPoints] = useState(null);
+  useEffect(() => { pointsOf(me.id).then((p) => setPoints(p.total)); }, [me.id]);
+  return (
+    <div className="page narrow games-page">
+      <div className="page-head">
+        <h2>🎮 Games</h2>
+        <button type="button" className="gp-pill" onClick={() => go('top')}>{points === null ? '…' : fmtPoints(points)} Game Points</button>
+      </div>
+      <MyGames />
+      <div className="games-sections">
+        {SECTIONS.map(([k, icon, title, sub]) => (
+          <button key={k} type="button" className="games-section card" onClick={() => go(k)}>
+            <span className="gs-icon" aria-hidden>{icon}</span>
+            <strong>{title}</strong>
+            <span className="muted small">{sub}</span>
+          </button>
+        ))}
+      </div>
+      <p className="center"><button type="button" className="link-btn small" onClick={() => go('history')}>🕘 My finished games</button></p>
+    </div>
+  );
+}
+
+// ---------- Games in progress (challenges, tournament matches) ----------
+function MyGames() {
   const { profile: me } = useAuth();
   const [games, setGames] = useState(null);
   const load = useCallback(() => myGames(me.id).then(setGames).catch(() => setGames([])), [me.id]);
@@ -45,49 +78,67 @@ function Play() {
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [me.id, load]);
+  if (!games?.length) return null;
+  return (
+    <section>
+      <h3>Your games</h3>
+      <ul className="list">
+        {games.map((g) => {
+          const other = g.players.find((p) => p.user_id !== me.id);
+          const mineSeat = g.players.find((p) => p.user_id === me.id)?.seat;
+          const label = g.status === 'invited'
+            ? (g.created_by === me.id ? 'Waiting for them to accept' : <b className="accent">Challenged you — tap to answer</b>)
+            : g.turn === mineSeat ? <b className="accent">Your move</b> : 'Their move';
+          return (
+            <li key={g.id}>
+              <Link className="list-row" to={`/games/${g.id}`}>
+                <Avatar profile={other?.profile} size={44} />
+                <span className="list-text">
+                  <strong>{g.tournament_id ? '🏆 ' : ''}{GAME_ICONS[g.kind]} {GAME_NAMES[g.kind]} vs {pname(other?.profile)}</strong>
+                  <span className="small">{label} <span className="muted">· {timeLabel(g)} · {timeAgo(g.updated_at)}</span></span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
+// ---------- Challenge: pick a game, then who to play ----------
+function Challenge() {
+  const [kind, setKind] = useState(null);
+  if (!kind) {
+    return (
+      <div className="games-sections">
+        {['chess', 'checkers'].map((k) => (
+          <button key={k} type="button" className="games-section card" onClick={() => setKind(k)}>
+            <span className="gs-icon" aria-hidden>{GAME_ICONS[k]}</span>
+            <strong>{GAME_NAMES[k]}</strong>
+            <span className="muted small">Win {k === 'chess' ? '+50' : '+25'} · lose {k === 'chess' ? '−50' : '−25'} · +10 for playing</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
   return (
     <>
-      <section>
-        <h3>Your games</h3>
-        {games === null ? <div className="spinner" /> : games.length === 0 ? (
-          <p className="muted small">No games going. Challenge a friend below!</p>
-        ) : (
-          <ul className="list">
-            {games.map((g) => {
-              const other = g.players.find((p) => p.user_id !== me.id);
-              const mineSeat = g.players.find((p) => p.user_id === me.id)?.seat;
-              const label = g.status === 'invited'
-                ? (g.created_by === me.id ? 'Waiting for them to accept' : <b className="accent">Challenged you — tap to answer</b>)
-                : g.turn === mineSeat ? <b className="accent">Your move</b> : 'Their move';
-              return (
-                <li key={g.id}>
-                  <Link className="list-row" to={`/games/${g.id}`}>
-                    <Avatar profile={other?.profile} size={44} />
-                    <span className="list-text">
-                      <strong>{GAME_ICONS[g.kind]} {GAME_NAMES[g.kind]} vs {pname(other?.profile)}</strong>
-                      <span className="small">{label} <span className="muted">· {timeLabel(g)} · {timeAgo(g.updated_at)}</span></span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-      <Challenge />
-      <VsComputer />
+      <div className="chips">
+        <button type="button" className="chip" onClick={() => setKind(null)}>← {GAME_ICONS[kind]} {GAME_NAMES[kind]}</button>
+      </div>
+      <ChallengeFriend kind={kind} />
+      <VsComputer kind={kind} />
     </>
   );
 }
 
-function Challenge() {
+function ChallengeFriend({ kind }) {
   const { profile: me } = useAuth();
   const navigate = useNavigate();
-  const [kind, setKind] = useState('chess');
   const [clock, setClock] = useState('10+0');
   const [color, setColor] = useState('random');
-  const [rated, setRated] = useState(true);
+  const [casual, setCasual] = useState(false);
   const [people, setPeople] = useState([]);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
@@ -101,7 +152,7 @@ function Challenge() {
     setErr('');
     setBusy(true);
     try {
-      const id = await createChallenge({ kind, opponent, clock: TIME_CONTROLS.find((t) => t.id === clock), color, rated });
+      const id = await createChallenge({ kind, opponent, clock: TIME_CONTROLS.find((t) => t.id === clock), color, rated: !casual });
       navigate(`/games/${id}`);
     } catch (e) {
       setErr(e.message);
@@ -116,24 +167,8 @@ function Challenge() {
   return (
     <section className="section card game-setup">
       <h3>Challenge a friend</h3>
-      <div className="chips">
-        {['chess', 'checkers'].map((k) => (
-          <button key={k} type="button" className={`chip${kind === k ? ' on' : ''}`} onClick={() => { setKind(k); setColor('random'); }}>
-            {GAME_ICONS[k]} {GAME_NAMES[k]}
-          </button>
-        ))}
-      </div>
       <label className="small muted">Time</label>
-      <div className="chips">
-        {TIME_CONTROLS.map((t) => (
-          <button key={t.id} type="button" className={`chip${clock === t.id ? ' on' : ''}`} onClick={() => setClock(t.id)} title={t.group}>
-            {t.id === 'slow' ? '🐢 ' : t.ms <= 300000 ? '⚡ ' : '⏱ '}{t.label}
-          </button>
-        ))}
-      </div>
-      <p className="muted small">{clock === 'slow'
-        ? 'No clock: move whenever you like. You get a notification when it’s your turn.'
-        : 'Live: you both play now. Run out of time and you lose.'}</p>
+      <TimeChips value={clock} onChange={setClock} />
       <label className="small muted">You play</label>
       <div className="chips">
         {sides.map(([k, label]) => (
@@ -141,7 +176,7 @@ function Challenge() {
         ))}
       </div>
       <label className="check-row small">
-        <input type="checkbox" checked={rated} onChange={(e) => setRated(e.target.checked)} /> Rated (counts for the leaderboard)
+        <input type="checkbox" checked={casual} onChange={(e) => setCasual(e.target.checked)} /> Casual — no Game Points won or lost
       </label>
       <input className="search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people in this room" aria-label="Search people" />
       {err && <p className="error small">{err}</p>}
@@ -159,18 +194,30 @@ function Challenge() {
   );
 }
 
-function VsComputer() {
-  const [kind, setKind] = useState('chess');
+function TimeChips({ value, onChange }) {
+  return (
+    <>
+      <div className="chips">
+        {TIME_CONTROLS.map((t) => (
+          <button key={t.id} type="button" className={`chip${value === t.id ? ' on' : ''}`} onClick={() => onChange(t.id)} title={t.group}>
+            {t.id === 'slow' ? '🐢 ' : t.ms <= 300000 ? '⚡ ' : '⏱ '}{t.label}
+          </button>
+        ))}
+      </div>
+      <p className="muted small">{value === 'slow'
+        ? 'No clock: move whenever you like. You get a notification when it’s your turn.'
+        : 'Live: you both play now. Run out of time and you lose.'}</p>
+    </>
+  );
+}
+
+function VsComputer({ kind }) {
   const [level, setLevel] = useState(2);
   const [seat, setSeat] = useState(0);
   return (
     <section className="section card game-setup">
-      <h3>🤖 Practice vs computer</h3>
-      <div className="chips">
-        {['chess', 'checkers'].map((k) => (
-          <button key={k} type="button" className={`chip${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>{GAME_ICONS[k]} {GAME_NAMES[k]}</button>
-        ))}
-      </div>
+      <h3>🤖 Or play the computer</h3>
+      <p className="muted small">Practice only — no Game Points.</p>
       <div className="chips">
         {[[1, 'Easy'], [2, 'Medium'], [3, 'Hard']].map(([l, label]) => (
           <button key={l} type="button" className={`chip${level === l ? ' on' : ''}`} onClick={() => setLevel(l)}>{label}</button>
@@ -181,12 +228,12 @@ function VsComputer() {
           <button key={s} type="button" className={`chip${seat === s ? ' on' : ''}`} onClick={() => setSeat(s)}>{label}</button>
         ))}
       </div>
-      <Link className="btn primary full" to={`/games/computer?kind=${kind}&level=${level}&seat=${seat}`}>Play</Link>
+      <Link className="btn primary full" to={`/games/computer?kind=${kind}&level=${level}&seat=${seat}`}>Play the computer</Link>
     </section>
   );
 }
 
-// ---------- Game rooms ----------
+// ---------- Create a Room ----------
 function Rooms() {
   const navigate = useNavigate();
   const [rooms, setRooms] = useState(null);
@@ -211,17 +258,16 @@ function Rooms() {
   };
   return (
     <>
-      <p className="muted small">A game room is a table for a group: its own chat and call, and the host starts
-        Chess, Checkers or Impostor for whoever is in it. Everyone else can watch. In a call, tap 🎮 Game room to bring everyone here.</p>
       <form className="card stack" onSubmit={create}>
-        <h3>Create a game room</h3>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Name (e.g. Friday games)" aria-label="Room name" />
-        <button className="btn primary">Create</button>
+        <p className="muted small">Make a room, let friends join, then start Chess, Checkers (2 players) or Impostor (3+ players).
+          It has its own chat and call. In a call, tap 🎮 Game room to bring everyone here.</p>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Room name (e.g. Friday games)" aria-label="Room name" />
+        <button className="btn primary">Create room</button>
         {err && <p className="error small">{err}</p>}
       </form>
       <section className="section">
-        <h3>Open game rooms</h3>
-        {rooms === null ? <div className="spinner" /> : rooms.length === 0 ? <p className="muted small">None right now.</p> : (
+        <h3>Join a room</h3>
+        {rooms === null ? <div className="spinner" /> : rooms.length === 0 ? <p className="muted small">No open rooms right now.</p> : (
           <ul className="list">
             {rooms.map((r) => (
               <li key={r.id}>
@@ -243,21 +289,102 @@ function Rooms() {
   );
 }
 
+// ---------- Tournaments ----------
+const STATUS = { open: 'Open — join now', running: 'Playing', finished: 'Finished', cancelled: 'Cancelled' };
+
+function Tournaments() {
+  const navigate = useNavigate();
+  const [list, setList] = useState(null);
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState('chess');
+  const [clock, setClock] = useState('slow');
+  const [max, setMax] = useState(8);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const load = () => roomTournaments().then(setList);
+    load();
+    const ch = supabase.channel('tournaments-list')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, load)
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, []);
+  const create = async (e) => {
+    e.preventDefault();
+    setErr('');
+    setBusy(true);
+    try {
+      const id = await createTournament({ name: name.trim() || `${GAME_NAMES[kind]} cup`, kind, clock: TIME_CONTROLS.find((t) => t.id === clock), max });
+      navigate(`/games/t/${id}`);
+    } catch (e2) {
+      setErr(e2.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <section className="section">
+        <h3>Tournaments in this room</h3>
+        {list === null ? <div className="spinner" /> : list.length === 0 ? <p className="muted small">None yet — start one below!</p> : (
+          <ul className="list">
+            {list.map((t) => (
+              <li key={t.id}>
+                <Link className="list-row" to={`/games/t/${t.id}`}>
+                  <span className="game-room-icon" aria-hidden>🏆</span>
+                  <span className="list-text">
+                    <strong>{t.name}</strong>
+                    <span className="muted small">{GAME_ICONS[t.kind]} {GAME_NAMES[t.kind]} · {timeLabel(t)} · {t.players.length}/{t.max_players} players</span>
+                  </span>
+                  <span className={`small ${t.status === 'open' ? 'accent' : 'muted'}`}>{t.status === 'running' ? `Round ${t.round}` : STATUS[t.status]}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <form className="section card game-setup" onSubmit={create}>
+        <h3>Organise a tournament</h3>
+        <p className="muted small">Knockout: players are paired up, winners go through until one champion is left.
+          A draw is replayed with colours swapped. Every game counts for Game Points.</p>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Name (e.g. Winter cup)" aria-label="Tournament name" />
+        <div className="chips">
+          {['chess', 'checkers'].map((k) => (
+            <button key={k} type="button" className={`chip${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>{GAME_ICONS[k]} {GAME_NAMES[k]}</button>
+          ))}
+        </div>
+        <label className="small muted">Time per game (No clock is easiest — people play when they can)</label>
+        <TimeChips value={clock} onChange={setClock} />
+        <label className="small muted">Most players</label>
+        <div className="chips">
+          {[4, 8, 16, 32].map((n) => (
+            <button key={n} type="button" className={`chip${max === n ? ' on' : ''}`} onClick={() => setMax(n)}>{n}</button>
+          ))}
+        </div>
+        {err && <p className="error small">{err}</p>}
+        <button className="btn primary full" disabled={busy}>Create tournament</button>
+      </form>
+    </>
+  );
+}
+
 // ---------- Leaderboard ----------
+const BOARDS = [['master', '⭐ All games'], ['chess', `${GAME_ICONS.chess} Chess`], ['checkers', `${GAME_ICONS.checkers} Checkers`], ['impostor', `${GAME_ICONS.impostor} Impostor`]];
+
 function Leaderboard() {
   const { profile: me } = useAuth();
-  const [kind, setKind] = useState('chess');
+  const [kind, setKind] = useState('master');
   const [rows, setRows] = useState(null);
   useEffect(() => { setRows(null); leaderboard(kind).then(setRows).catch(() => setRows([])); }, [kind]);
   return (
     <>
       <div className="chips">
-        {['chess', 'checkers'].map((k) => (
-          <button key={k} type="button" className={`chip${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>{GAME_ICONS[k]} {GAME_NAMES[k]}</button>
+        {BOARDS.map(([k, label]) => (
+          <button key={k} type="button" className={`chip${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>{label}</button>
         ))}
       </div>
-      <p className="muted small">Everyone starts at 1200. Beating a higher-rated player earns more points. Only rated games count.</p>
-      {rows === null ? <div className="spinner" /> : rows.length === 0 ? <p className="muted small">No rated games yet in this room.</p> : (
+      <p className="muted small">+10 for every game played. Chess win/loss ±50, checkers ±25. Impostor: winners get
+        +25 × number of players, losers −25. Casual games and practice vs the computer don’t count.</p>
+      {rows === null ? <div className="spinner" /> : rows.length === 0 ? <p className="muted small">No games played yet in this room.</p> : (
         <ol className="list leaderboard">
           {rows.map((r, i) => (
             <li key={r.id}>
@@ -266,9 +393,9 @@ function Leaderboard() {
                 <Avatar profile={r} size={38} />
                 <span className="list-text">
                   <strong>{pname(r)}</strong>
-                  <span className="muted small">{r.wins} W · {r.losses} L · {r.draws} D</span>
+                  <span className="muted small">{r.games} games · {r.wins} W · {r.losses} L{r.draws ? ` · ${r.draws} D` : ''}</span>
                 </span>
-                <span className="lb-rating">{r.rating}</span>
+                <span className="lb-rating">{fmtPoints(r.points)}</span>
               </Link>
             </li>
           ))}

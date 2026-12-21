@@ -40,6 +40,7 @@ const SnapViewer = lazy(() => import('./pages/SnapViewer'));
 const RoomSettings = lazy(() => import('./pages/RoomSettings'));
 const Games = lazy(() => import('./pages/Games'));
 const GamePage = lazy(() => import('./pages/GamePage'));
+const TournamentPage = lazy(() => import('./pages/TournamentPage'));
 const GameRoom = lazy(() => import('./pages/GameRoom'));
 const ComputerGame = lazy(() => import('./pages/ComputerGame'));
 const Loading = () => <div className="splash"><div className="spinner" aria-label="Loading" /></div>;
@@ -111,6 +112,7 @@ function Member({ profile }) {
           <Route path="games" element={<Games />} />
           <Route path="games/computer" element={<ComputerGame />} />
           <Route path="games/room/:id" element={<GameRoom />} />
+          <Route path="games/t/:id" element={<TournamentPage />} />
           <Route path="games/:id" element={<GamePage />} />
           <Route path="settings" element={<EditProfile />} />
           <Route path="rooms" element={<Rooms />} />

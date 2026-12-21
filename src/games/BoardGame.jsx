@@ -50,7 +50,7 @@ function PlayerBar({ player, side, clock, active, diff }) {
       {p ? <Link to={`/u/${p.username}`}><Avatar profile={p} size={34} /></Link> : <Avatar size={34} />}
       <span className="gp-name">
         <strong>{pname(p)}</strong>
-        <span className="muted small">{side}{player?.rating_before ? ` · ${player.rating_before}` : ''}
+        <span className="muted small">{side}
           {diff != null && <b className={diff >= 0 ? 'up' : 'down'}> {diff >= 0 ? '+' : ''}{diff}</b>}
         </span>
       </span>
@@ -61,7 +61,7 @@ function PlayerBar({ player, side, clock, active, diff }) {
 
 export function resultText(game, mySeat) {
   if (game.status === 'declined') return 'Challenge declined';
-  if (game.status === 'cancelled') return game.end_reason === 'aborted' ? 'Game aborted' : game.end_reason === 'ended by host' ? 'Game ended by the host' : 'Challenge cancelled';
+  if (game.status === 'cancelled') return game.end_reason === 'aborted' ? 'Game aborted' : game.end_reason === 'ended by host' ? 'Game ended by the host' : game.end_reason === 'decided by organiser' ? 'Match decided by the tournament organiser' : game.end_reason === 'tournament cancelled' ? 'Tournament cancelled' : 'Challenge cancelled';
   if (game.status !== 'finished') return '';
   const why = REASONS[game.end_reason] ?? game.end_reason ?? '';
   if (game.result === '1/2') return `Draw${why ? ` — ${why}` : ''}`;
@@ -139,7 +139,7 @@ export default function BoardGame({ game, setGame, me }) {
 
   const top = game.players.find((p) => p.seat === 1 - bottomSeat);
   const bottom = game.players.find((p) => p.seat === bottomSeat);
-  const diff = (p) => (p?.rating_after != null && p?.rating_before != null ? p.rating_after - p.rating_before : null);
+  const diff = (p) => p?.points ?? null;
   const turnOf = (p) => live && p?.seat === game.turn;
   const caught = game.kind === 'checkers' && shown.board ? count(shown.board) : null;
 
@@ -150,7 +150,7 @@ export default function BoardGame({ game, setGame, me }) {
   return (
     <div className="board-game">
       <div className="gp-meta muted small">
-        {game.kind === 'chess' ? '♞ Chess' : '⛀ Checkers'} · {timeLabel(game)}{!game.rated && ' · casual'}
+        {game.kind === 'chess' ? '♞ Chess' : '⛀ Checkers'} · {timeLabel(game)}{!game.rated && ' · casual'}{game.tournament_id && <> · <Link to={`/games/t/${game.tournament_id}`}>🏆 tournament</Link></>}
         {caught && ` · ${caught[0]} dark / ${caught[1]} light pieces`}
       </div>
 
@@ -204,7 +204,7 @@ export default function BoardGame({ game, setGame, me }) {
 
       {live && mySeat != null && (
         <div className="row-buttons gp-actions">
-          {game.ply < 2 ? (
+          {game.ply < 2 && !game.tournament_id ? (
             <button className="btn small" disabled={busy} onClick={() => act(() => abortGame(game.id))}>Abort</button>
           ) : (
             <>

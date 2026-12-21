@@ -7,6 +7,7 @@ import { fetchFeed } from '../lib/posts';
 import { fetchReels } from '../lib/reels';
 import { GamesIcon, GridIcon, ReelsIcon } from '../components/Icons';
 import GameHistory from '../components/GameHistory';
+import GamePoints from '../components/GamePoints';
 import { useActiveStories } from '../lib/stories';
 import { useSignedUrl } from '../lib/storage';
 import StoryRing from '../components/StoryRing';
@@ -115,6 +116,8 @@ export default function Profile() {
           {details.gender && <li>{details.gender}</li>}
         </ul>
       )}
+
+      <GamePoints userId={person.id} />
 
       <div className="row-buttons">
         {isMe ? (

@@ -14,7 +14,7 @@ export default function GamePage() {
   return (
     <div className="page narrow game-page">
       <div className="page-head">
-        <Link to="/games" className="icon-btn" aria-label="Back to games"><BackIcon /></Link>
+        <button type="button" className="icon-btn" onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/games"))} aria-label="Back"><BackIcon /></button>
         <h2>{game?.kind === 'checkers' ? 'Checkers' : game?.kind === 'impostor' ? 'Impostor' : 'Chess'}</h2>
         {game?.game_room_id ? <Link className="btn small" to={`/games/room/${game.game_room_id}`}>Game room</Link> : <span />}
       </div>
