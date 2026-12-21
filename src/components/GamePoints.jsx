@@ -19,7 +19,7 @@ export default function GamePoints({ userId }) {
             return (
               <li key={k}>
                 <span>{GAME_ICONS[k]} {GAME_NAMES[k]}</span>
-                <span className="muted small">{r ? `${r.games} games · ${r.wins} W · ${r.losses} L${r.draws ? ` · ${r.draws} D` : ''}` : 'Not played yet'}</span>
+                <span className="muted small">{r ? `${r.games} ${r.games === 1 ? "game" : "games"} · ${r.wins} W · ${r.losses} L${r.draws ? ` · ${r.draws} D` : ''}` : 'Not played yet'}</span>
                 <strong>{fmtPoints(r?.points ?? 0)}</strong>
               </li>
             );

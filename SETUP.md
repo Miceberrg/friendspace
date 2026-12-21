@@ -303,16 +303,21 @@ Nothing to set up — it's live. How to test (two phones or a phone + PC, two ac
 - A website can't detect screenshots, so there are no screenshot alerts.
 
 ## Games
-Nothing to set up. Open **Games** (🎮 at the top on phones, in the sidebar on PC).
-- **Challenge a friend:** pick Chess or Checkers, a time (⚡ live with a clock, or 🐢 No clock = move whenever you like and
-  get a "your move" notification), your colour, then tap **Challenge** next to a friend. They accept from their notification.
-- **Game rooms:** create one (or tap **🎮 Game room** inside a call: everyone in the call is taken there and the call keeps
-  going). The host 👑 picks the game and the players; everyone else watches. It has its own chat and call buttons.
-- **Impostor** (3–12 players, in a game room): everyone gets the same secret word except the impostor, who only sees the
-  category. Two rounds of one-word clues, then vote. A caught impostor can still win by guessing the word.
-- **Practice vs computer:** Easy / Medium / Hard, only on your device, not rated.
-- **Leaderboard:** everyone starts at 1200; only rated games count. Finished games are on each profile's **Games** tab
-  and can be replayed move by move.
+Nothing to set up. Open **Games** (🎮 at the top on phones, in the sidebar on PC). Your games in progress are at the top,
+then 4 sections:
+- **⚔️ Challenge:** pick Chess or Checkers, then a friend (time, colour, and a "Casual — no points" box) or the computer
+  (practice, no points). ⚡ = live with a clock, 🐢 No clock = move whenever you like and get a "your move" notification.
+- **🎲 Create a Room:** name a room, friends join, then the host 👑 starts Chess / Checkers (2 players) or Impostor
+  (3–12 players). Each game unlocks once enough people are in. The room has its own chat and call. In a call, tap
+  **🎮 Game room** to bring everyone there.
+- **🏆 Tournament:** knockout cup for chess or checkers (3–32 players). The organiser starts it; everyone gets a "your
+  match is ready" notification each round. Odd number = one free pass. A draw is replayed with colours swapped. If someone
+  never plays, the organiser taps **Decide…** on that match.
+- **📊 Leaderboard:** All games (master Game Points), Chess, Checkers, Impostor.
+
+**Game Points:** +10 for every game played. Chess win +50 / loss −50, checkers ±25. Impostor: each winner gets +25 × the
+number of players, each loser −25. Casual and computer games count for nothing. Everyone starts at 0 (can go below).
+Profiles show "N Game Points" — tap it for each game's points. Finished games are on the profile's **Games** tab.
 
 **How to test:** use two devices (or PC + phone) with two accounts. Challenge with "3 min +2s", play a few moves and check
-the clocks and the moves appear on both. Then try a game room with 3 people and play Impostor.
+the clocks, then check both players' Game Points. Make a tournament with 3+ people and play round 1.

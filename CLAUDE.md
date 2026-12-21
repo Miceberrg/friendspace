@@ -246,3 +246,15 @@ In-app notification screen + push when installed.
   call is auto-moved there (CallProvider). pg_cron `games-housekeeping` hourly: time-outs, stale invites, idle rooms (3 days).
   Computer opponent = `src/games/ai.worker.js` (local only, not rated). Pages: /games, /games/:id, /games/room/:id,
   /games/computer. Trial run 5/5 groups passed.
+- GAME POINTS + TOURNAMENTS (migration 013, applied; push v5). Owner replaced the 1200 Elo with Game Points: +10 per game
+  played; chess win/loss ±50, checkers ±25; Impostor winners +25 × players, losers −25; start 0, can go negative; casual
+  games (tick box on challenges and game-room starts) and vs-computer give nothing. Table `game_points` (user, kind) — master
+  = sum; `game_players.points` = what that game gave. `game_leaderboard(p_kind 'master'|'chess'|'checkers'|'impostor')`.
+  Knockout tournaments (chess/checkers, 3–32 players): `tournaments`, `tournament_players` (out_round), `tournament_matches`
+  (bye = p2 null; draw → replay with colours swapped, coin flip after 4 draws; organiser `tournament_decide` for no-shows).
+  `_finish_game` → `_tournament_game_done` (locks the tournament row so the next round is made exactly once). Tournament
+  games can't be aborted and housekeeping never auto-aborts them. Notification kind `tournament_match`.
+  UI: /games = your games + 4 sections (?s=challenge|rooms|tournaments|top|history), /games/t/:id bracket, profile
+  "N Game Points" (tap for per-game). Game room shows Chess/Checkers/Impostor cards locked until enough people joined.
+  Chess pieces = Cburnett SVG set (BSD) in ChessBoard.jsx — phones drew ♟ as a black emoji, so never use text glyphs.
+  Tested: 6 SQL groups (trial) + browser UI.

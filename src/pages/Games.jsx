@@ -393,7 +393,7 @@ function Leaderboard() {
                 <Avatar profile={r} size={38} />
                 <span className="list-text">
                   <strong>{pname(r)}</strong>
-                  <span className="muted small">{r.games} games · {r.wins} W · {r.losses} L{r.draws ? ` · ${r.draws} D` : ''}</span>
+                  <span className="muted small">{r.games} {r.games === 1 ? "game" : "games"} · {r.wins} W · {r.losses} L{r.draws ? ` · ${r.draws} D` : ''}</span>
                 </span>
                 <span className="lb-rating">{fmtPoints(r.points)}</span>
               </Link>
