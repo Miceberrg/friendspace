@@ -819,9 +819,13 @@ button.list-row:hover { background: var(--surface); }
 .board .sq.cap::after {
   content: ''; position: absolute; inset: 4%; border-radius: 50%; border: .8cqw solid rgba(0, 0, 0, .22); pointer-events: none;
 }
-.cp { font-size: 10.2cqw; line-height: 1; pointer-events: none; font-family: 'Segoe UI Symbol', 'DejaVu Sans', 'Noto Sans Symbols 2', sans-serif; }
-.cp.cw { color: #fff; -webkit-text-stroke: .28cqw #222; text-shadow: 0 .3cqw .5cqw rgba(0, 0, 0, .35); }
-.cp.cb { color: #222; -webkit-text-stroke: .2cqw #000; text-shadow: 0 .3cqw .5cqw rgba(0, 0, 0, .25); }
+.cp { width: 88%; height: 88%; pointer-events: none; stroke-width: 1.5; stroke-linejoin: round; filter: drop-shadow(0 .3cqw .4cqw rgba(0, 0, 0, .3)); }
+.cp.cw { fill: #fff; stroke: #222; }
+.cp.cw .cp-eye { fill: #222; stroke: none; }
+.cp.cw .cp-line { fill: none; stroke: #222; }
+.cp.cb { fill: #2a2a2a; stroke: #000; }
+.cp.cb .cp-eye { fill: #ddd; stroke: none; }
+.cp.cb .cp-line { fill: none; stroke: #ddd; }
 .coord { position: absolute; font-size: 2.2cqw; font-weight: 700; pointer-events: none; opacity: .75; }
 .coord.rank { top: .4cqw; left: .6cqw; }
 .coord.file { bottom: .2cqw; right: .7cqw; }
@@ -832,7 +836,7 @@ button.list-row:hover { background: var(--surface); }
   background: rgba(0, 0, 0, .55); z-index: 2;
 }
 .promo button { width: 18cqw; height: 18cqw; border-radius: 12px; border: 0; background: #eeeed2; display: grid; place-items: center; cursor: pointer; }
-.promo button .cp { font-size: 14cqw; }
+.promo button .cp { width: 100%; height: 100%; }
 .promo .promo-x { width: 10cqw; height: 10cqw; background: #fff; color: #222; font-size: 5cqw; }
 
 .checkers-board .sq.light { background: #f0d9b5; cursor: default; }

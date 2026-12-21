@@ -9,12 +9,24 @@ import { Chess } from 'chess.js';
 //   lastMove      { from, to }
 //   onMove        ({ from, to, promotion }) => void
 
-const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
-const FILES = 'abcdefgh';
+// Pieces are drawn as shapes, not text: phones draw the ♟ symbol as a black emoji
+// no matter which colour we ask for, which made white pawns look black.
+const BASE = <rect x="11" y="35" width="23" height="5" rx="1.5" />;
+const SHAPES = {
+  p: <>{BASE}<path d="M17 35 L19 22 H26 L28 35 Z" /><circle cx="22.5" cy="15.5" r="6" /></>,
+  r: <>{BASE}<path d="M14 35 L15.5 17 H29.5 L31 35 Z" /><path d="M12.5 17 V8 H17 V11.5 H20.5 V8 H24.5 V11.5 H28 V8 H32.5 V17 Z" /></>,
+  n: <>{BASE}<path d="M14 35 C14 28 18 24 20.5 20.5 C17 21 13.5 23 11.5 21 C9.5 19 11.5 14 16 10.5 C18 9 19.5 7 21 5.5 L23 8.5 C30 9 34.5 16 33.5 24 C33 29 31.5 33 31 35 Z" /><circle className="cp-eye" cx="19.5" cy="13" r="1.3" /></>,
+  b: <>{BASE}<path d="M15 35 C15 30 18 27.5 19 25 H26 C27 27.5 30 30 30 35 Z" /><rect x="17" y="21.5" width="11" height="3.5" rx="1" /><path d="M22.5 7.5 C17 12 15 17 17.5 21.5 H27.5 C30 17 28 12 22.5 7.5 Z" /><circle cx="22.5" cy="6" r="2.3" /><path className="cp-line" d="M22.5 12 V18 M19.5 15 H25.5" /></>,
+  q: <>{BASE}<path d="M14 35 L16 22 H29 L31 35 Z" /><path d="M13 22 L10 11 L15 18 L16 9 L19.5 16 L22.5 7 L25.5 16 L29 9 L30 18 L35 11 L32 22 Z" />{[[10, 11], [16, 9], [22.5, 7], [29, 9], [35, 11]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2" />)}</>,
+  k: <>{BASE}<path d="M14 35 L16 22 H29 L31 35 Z" /><path d="M15 22 C13 15 18 12 22.5 15.5 C27 12 32 15 30 22 Z" /><path d="M21 3.5 H24 V7 H27.5 V10 H24 V14 H21 V10 H17.5 V7 H21 Z" /></>,
+};
 
 export function Piece({ p }) {
-  // \uFE0E keeps phones from drawing the pieces as colourful emoji.
-  return <span className={`cp ${p.color === 'w' ? 'cw' : 'cb'}`}>{GLYPH[p.type]}{'\uFE0E'}</span>;
+  return (
+    <svg className={`cp ${p.color === 'w' ? 'cw' : 'cb'}`} viewBox="0 0 45 45" aria-label={(p.color === 'w' ? 'white ' : 'black ') + p.type}>
+      {SHAPES[p.type]}
+    </svg>
+  );
 }
 
 export default function ChessBoard({ fen, flip = false, canMove = null, lastMove = null, onMove }) {
