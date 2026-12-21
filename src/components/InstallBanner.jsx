@@ -8,10 +8,43 @@ import { APP_NAME } from '../config';
 // Hidden once installed, or for 30 days after tapping "Not now".
 
 const KEY = 'fs-install-dismissed';
+const APP_KEY = 'fs-app-dismissed';
+const isAndroid = () => /android/i.test(navigator.userAgent);
+export const APK_URL = '/friendspace.apk';
 const isInstalled = () => isNativeApp || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+// Android phones (browser or installed website): offer the real app, which keeps calls going in the background.
+function AndroidAppBanner() {
+  const [hidden, setHidden] = useState(() => Date.now() < Number(localStorage.getItem(APP_KEY) || 0));
+  if (hidden) return null;
+  const dismiss = () => {
+    localStorage.setItem(APP_KEY, String(Date.now() + 30 * 24 * 60 * 60 * 1000));
+    setHidden(true);
+  };
+  return (
+    <div className="install-banner card">
+      <img src="/icon-192.png" alt="" width="44" height="44" />
+      <div className="install-text">
+        <strong>Get the {APP_NAME} Android app</strong>
+        <span className="muted small">
+          Calls keep working when you switch apps, and calls ring. After downloading, tap the file and allow installing.
+        </span>
+      </div>
+      <div className="install-actions">
+        <a className="btn small primary" href={APK_URL} download="Friendspace.apk">Download</a>
+        <button className="btn small" onClick={dismiss}>Not now</button>
+      </div>
+    </div>
+  );
+}
+
 export default function InstallBanner() {
+  if (!isNativeApp && isAndroid()) return <AndroidAppBanner />;
+  return <WebInstallBanner />;
+}
+
+function WebInstallBanner() {
   const [offer, setOffer] = useState(() => window.__installOffer ?? null);
   const [hidden, setHidden] = useState(() => isInstalled() || Date.now() < Number(localStorage.getItem(KEY) || 0));
 

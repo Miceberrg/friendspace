@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { supabase, usernameToEmail } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { APP_NAME } from '../config';
+import { isNativeApp } from '../lib/native';
+import { APK_URL } from '../components/InstallBanner';
 
 export default function Login() {
   const { notice, clearNotice } = useAuth();
@@ -46,6 +48,9 @@ export default function Login() {
         <p className="muted small">New here?</p>
         <Link className="btn" to="/join">Join with an invite code</Link>
         <p className="muted small">Forgot your password? Ask the admin to reset it.</p>
+        {!isNativeApp && /android/i.test(navigator.userAgent) && (
+          <p className="small"><a href={APK_URL} download="Friendspace.apk">📲 Get the Android app</a></p>
+        )}
       </form>
     </div>
   );

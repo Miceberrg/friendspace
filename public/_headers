@@ -5,6 +5,10 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
+/friendspace.apk
+  Cache-Control: no-cache
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment; filename="Friendspace.apk"
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 /*
