@@ -930,9 +930,11 @@ button.list-row:hover { background: var(--surface); }
 .t-round h4 { margin: 0; text-align: center; }
 .t-match { padding: .5rem .6rem; display: flex; flex-direction: column; gap: .3rem; }
 .t-player { display: flex; align-items: center; gap: .4rem; font-size: .9rem; }
-.t-player span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.t-player.won span { font-weight: 700; }
-.t-player.won span::after { content: ' ✓'; color: var(--accent); }
+.t-player > .avatar { flex: none; }
+.t-player > span:not(.avatar) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-player.won > span:not(.avatar) { font-weight: 700; }
+.t-player.won > span:not(.avatar)::after { content: ' ✓'; color: var(--accent); }
 .t-player.lost { opacity: .5; }
-.t-player.me span { color: var(--accent); }
+.t-player.me > span:not(.avatar) { color: var(--accent); }
 .t-match-foot { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--border); padding-top: .3rem; }
+.games-page .page-head .icon-btn + h2 { flex: 1; }
