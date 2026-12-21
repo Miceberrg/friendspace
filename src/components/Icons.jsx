@@ -105,3 +105,6 @@ export const CameraIcon = () => (
 export const FlipIcon = () => (
   <svg {...base}><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3" /><path d="M18 3v4h-4M6 21v-4h4" /></svg>
 );
+export const GamesIcon = () => (
+  <svg {...base}><path d="M7 8h10a4 4 0 0 1 4 4v3a3 3 0 0 1-5.4 1.8L14 15h-4l-1.6 1.8A3 3 0 0 1 3 15v-3a4 4 0 0 1 4-4z" /><path d="M7.5 11v3M6 12.5h3" /><circle cx="15.5" cy="11.5" r=".6" /><circle cx="17" cy="13.5" r=".6" /></svg>
+);

@@ -5,7 +5,8 @@ import { useAuth } from '../lib/auth';
 import { openDm } from '../lib/chats';
 import { fetchFeed } from '../lib/posts';
 import { fetchReels } from '../lib/reels';
-import { GridIcon, ReelsIcon } from '../components/Icons';
+import { GamesIcon, GridIcon, ReelsIcon } from '../components/Icons';
+import GameHistory from '../components/GameHistory';
 import { useActiveStories } from '../lib/stories';
 import { useSignedUrl } from '../lib/storage';
 import StoryRing from '../components/StoryRing';
@@ -164,9 +165,14 @@ export default function Profile() {
         <button role="tab" aria-selected={tab === 'reels'} className={tab === 'reels' ? 'on' : ''} onClick={() => setTab('reels')}>
           <ReelsIcon /> Reels
         </button>
+        <button role="tab" aria-selected={tab === 'games'} className={tab === 'games' ? 'on' : ''} onClick={() => setTab('games')}>
+          <GamesIcon /> Games
+        </button>
       </div>
 
-      {tab === 'reels' ? (
+      {tab === 'games' ? (
+        <GameHistory userId={person.id} />
+      ) : tab === 'reels' ? (
         reels === null ? <div className="spinner" /> : reels.length === 0 ? (
           <div className="empty-grid muted">
             {isMe ? <>No reels yet. <Link to="/new-reel">Post your first reel</Link></> : 'No reels yet.'}

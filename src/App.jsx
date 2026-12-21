@@ -38,6 +38,10 @@ const Snaps = lazy(() => import('./pages/Snaps'));
 const SnapCamera = lazy(() => import('./pages/SnapCamera'));
 const SnapViewer = lazy(() => import('./pages/SnapViewer'));
 const RoomSettings = lazy(() => import('./pages/RoomSettings'));
+const Games = lazy(() => import('./pages/Games'));
+const GamePage = lazy(() => import('./pages/GamePage'));
+const GameRoom = lazy(() => import('./pages/GameRoom'));
+const ComputerGame = lazy(() => import('./pages/ComputerGame'));
 const Loading = () => <div className="splash"><div className="spinner" aria-label="Loading" /></div>;
 
 export default function App() {
@@ -104,6 +108,10 @@ function Member({ profile }) {
           <Route path="u/:username/followers" element={<FollowList which="followers" />} />
           <Route path="u/:username/following" element={<FollowList which="following" />} />
           <Route path="snaps" element={<Snaps />} />
+          <Route path="games" element={<Games />} />
+          <Route path="games/computer" element={<ComputerGame />} />
+          <Route path="games/room/:id" element={<GameRoom />} />
+          <Route path="games/:id" element={<GamePage />} />
           <Route path="settings" element={<EditProfile />} />
           <Route path="rooms" element={<Rooms />} />
           <Route path="room" element={<RoomSettings />} />

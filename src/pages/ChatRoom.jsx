@@ -126,6 +126,11 @@ export default function ChatRoom() {
       const { data: c } = await supabase.from('conversations').select('*').eq('id', id).maybeSingle();
       if (!alive) return;
       if (!c) return setConv(null);
+      if (c.kind === 'game') {
+        // A game room's chat lives on the game room screen.
+        const { data: gr } = await supabase.from('game_rooms').select('id').eq('conversation_id', id).maybeSingle();
+        if (alive && gr) return navigate(`/games/room/${gr.id}`, { replace: true });
+      }
       const [{ data: profs }, { data: msgs }] = await Promise.all([
         supabase.from('profiles').select('id, username, display_name, avatar_path'),
         supabase.from('messages').select('*').eq('conversation_id', id).order('id', { ascending: false }).limit(PAGE),
@@ -395,6 +400,12 @@ export default function ChatRoom() {
                       <Link className="btn small primary call-join" to={`/chats/${id}/call${m.call === 'video' ? '?video=1' : ''}`}
                         onClick={(e) => e.stopPropagation()}>
                         Join call
+                      </Link>
+                    )}
+                    {m.game_room_id && (
+                      <Link className="btn small primary call-join" to={`/games/room/${m.game_room_id}`}
+                        onClick={(e) => e.stopPropagation()}>
+                        🎮 Join game room
                       </Link>
                     )}
                     <span className="msg-time">{clockTime(m.created_at)}</span>

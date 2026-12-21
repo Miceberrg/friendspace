@@ -234,3 +234,15 @@ In-app notification screen + push when installed.
   Pages: /snaps (list), /snaps/new (camera+editor+send-to), /snaps/view/:userId. SnapViewer must never call
   open_snap twice for one snap (it uses up the replay) — it caches the promise in a ref.
   Live-tested: 31 SQL checks (trial) + 19 client checks + browser UI. Camera itself untested (pane blocks it).
+- GAMES (migration 012; owner chose: chess + checkers live-with-clock OR slow/no-clock, Impostor instead of Scrabble,
+  game rooms = lobby + watchers + chat + call, ratings/leaderboard, history, vs computer, move hints).
+  Tables games/game_players/game_rooms/game_ratings (Elo K=32, start 1200, `_finish_game`), game_secrets (own row only),
+  impostor_answers + impostor_words (no client access), game_votes. Clients never write game tables: challenges, draws,
+  resign, game rooms and Impostor are RPCs; chess/checkers MOVES go through Edge Function `games` (verify_jwt false,
+  validates with npm:chess.js / `checkers.js`, clocks, `.eq('ply')` guard, ends games, "your move" notification for slow
+  games). `supabase/functions/games/checkers.js` is a COPY of `src/games/checkers.js` — keep identical.
+  Game room = conversations kind 'game' (hidden from the inbox; ChatRoom redirects to /games/room/:id; push skips its
+  chat except calls). Call header "🎮 Game room" → `game_room_for_chat` posts a message with game_room_id; everyone in that
+  call is auto-moved there (CallProvider). pg_cron `games-housekeeping` hourly: time-outs, stale invites, idle rooms (3 days).
+  Computer opponent = `src/games/ai.worker.js` (local only, not rated). Pages: /games, /games/:id, /games/room/:id,
+  /games/computer. Trial run 5/5 groups passed.

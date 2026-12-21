@@ -6,6 +6,7 @@ import { BackIcon, CloseIcon, MicIcon, MicOffIcon, PhoneIcon, VideoIcon } from '
 import Avatar from '../components/Avatar';
 import { ring, ringback } from './ringtone';
 import { unlockAudio } from './media';
+import { gameRoomForChat, joinGameRoom } from './games';
 
 // One call at a time, kept alive above every screen (like Instagram):
 // - on /chats/:id/call it fills the screen;
@@ -54,6 +55,8 @@ export function CallProvider({ children }) {
   const [incoming, setIncoming] = useState(null); // { convId, video, who, avatar, title }
   const dismissIncoming = useCallback(() => setIncoming(null), []);
   const callRef = useRef(call);
+  const navRef = useRef(navigate);
+  navRef.current = navigate;
   callRef.current = call;
   useEffect(() => {
     // Phones only allow sound after a tap: switch the sound engine on at the first tap, so a
@@ -66,6 +69,12 @@ export function CallProvider({ children }) {
     if (!me?.id) return undefined;
     const channel = supabase.channel(`calls:${me.id}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async ({ new: m }) => {
+        // Someone in my call tapped "Game room": everyone in the call goes there (the call keeps going).
+        if (m.game_room_id && m.sender_id !== me.id && callRef.current?.convId === m.conversation_id
+            && Date.now() - new Date(m.created_at).getTime() < 60_000) {
+          joinGameRoom(m.game_room_id).then(() => navRef.current(`/games/room/${m.game_room_id}`)).catch(() => {});
+          return;
+        }
         if (!m.call || m.sender_id === me.id) return;
         if (Date.now() - new Date(m.created_at).getTime() > 60_000) return;
         if (callRef.current?.convId === m.conversation_id) return; // already in that call
@@ -331,6 +340,15 @@ function CallHost({ call, onEnd }) {
 
   hangUpRef.current = hangUp;
 
+  const toGameRoom = async () => {
+    try {
+      const id = await gameRoomForChat(convId);
+      navigate(`/games/room/${id}`);
+    } catch (e) {
+      window.alert(e.message);
+    }
+  };
+
   const miniStyle = !full && pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : undefined;
 
   return (
@@ -345,6 +363,8 @@ function CallHost({ call, onEnd }) {
           {pipSupported && status === 'live' && (
             <button type="button" className="btn small call-float" onClick={enterPip}>⧉ Float</button>
           )}
+          <button type="button" className="btn small call-float" onClick={toGameRoom}
+            title="Takes everyone in this call to a game room. The call keeps going.">🎮 Game room</button>
         </header>
       )}
       {status === 'error' && (

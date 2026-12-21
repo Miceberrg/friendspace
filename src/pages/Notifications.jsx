@@ -52,6 +52,8 @@ function describe(n) {
     case 'new_post': return [<>{who} posted{n.snippet ? <>: {n.snippet}</> : ' a photo.'}</>, `/p/${n.post_id}`];
     case 'new_reel': return [<>{who} posted a reel{n.snippet ? <>: {n.snippet}</> : '.'}</>, `/reels/${n.reel_id}`];
     case 'birthday': return [<>It's <strong>{n.actor?.display_name || n.actor?.username}</strong>'s birthday today 🎂</>, `/u/${n.actor?.username}`];
+    case 'game_invite': return [<>{who} challenged you to {n.snippet === 'checkers' ? 'checkers' : 'chess'} ♟</>, `/games/${n.game_id}`];
+    case 'game_turn': return [<>Your move vs {who} ({n.snippet === 'checkers' ? 'checkers' : 'chess'})</>, `/games/${n.game_id}`];
     default: return [who, '/'];
   }
 }

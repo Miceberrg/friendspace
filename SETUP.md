@@ -301,3 +301,18 @@ Nothing to set up — it's live. How to test (two phones or a phone + PC, two ac
    list, then it's gone. You see Delivered → Opened → Replayed. Snap each other on days in a row for 🔥 streaks.
 - Snap files are deleted within about an hour after they've been viewed (or after 30 days if never opened).
 - A website can't detect screenshots, so there are no screenshot alerts.
+
+## Games
+Nothing to set up. Open **Games** (🎮 at the top on phones, in the sidebar on PC).
+- **Challenge a friend:** pick Chess or Checkers, a time (⚡ live with a clock, or 🐢 No clock = move whenever you like and
+  get a "your move" notification), your colour, then tap **Challenge** next to a friend. They accept from their notification.
+- **Game rooms:** create one (or tap **🎮 Game room** inside a call: everyone in the call is taken there and the call keeps
+  going). The host 👑 picks the game and the players; everyone else watches. It has its own chat and call buttons.
+- **Impostor** (3–12 players, in a game room): everyone gets the same secret word except the impostor, who only sees the
+  category. Two rounds of one-word clues, then vote. A caught impostor can still win by guessing the word.
+- **Practice vs computer:** Easy / Medium / Hard, only on your device, not rated.
+- **Leaderboard:** everyone starts at 1200; only rated games count. Finished games are on each profile's **Games** tab
+  and can be replayed move by move.
+
+**How to test:** use two devices (or PC + phone) with two accounts. Challenge with "3 min +2s", play a few moves and check
+the clocks and the moves appear on both. Then try a game room with 3 people and play Impostor.

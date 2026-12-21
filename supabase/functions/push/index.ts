@@ -66,6 +66,8 @@ Deno.serve(async (req) => {
       follow: [`${who} started following you`, `/u/${n.actor?.username ?? ""}`],
       new_post: [`${who} posted${n.snippet ? `: ${n.snippet}` : " a photo"}`, `/p/${n.post_id}`],
       new_reel: [`${who} posted a reel${n.snippet ? `: ${n.snippet}` : ""}`, `/reels/${n.reel_id}`],
+      game_invite: [`${who} challenged you to ${n.snippet === "checkers" ? "checkers" : "chess"} ♟`, `/games/${n.game_id}`],
+      game_turn: [`Your move vs ${who} (${n.snippet === "checkers" ? "checkers" : "chess"})`, `/games/${n.game_id}`],
       mention: [`${who} mentioned you${n.conv?.name ? ` in ${n.conv.name}` : ""}: ${n.snippet ?? ""}`,
         n.conversation_id ? `/chats/${n.conversation_id}` : n.post_id ? `/p/${n.post_id}` : `/reels/${n.reel_id}`],
     };
@@ -86,12 +88,14 @@ Deno.serve(async (req) => {
       .select("id, conversation_id, sender_id, body, image_path, shared, call, sender:profiles(username, display_name), conv:conversations(kind, name)")
       .eq("id", body.message_id).maybeSingle();
     if (!m) return json(200, { skipped: "gone" });
+    // Game room chat: only calls buzz phones (people chatting there are already looking at it).
+    if (m.conv?.kind === "game" && !m.call) return json(200, { skipped: "game room chat" });
     const { data: members } = await db.from("conversation_members").select("user_id")
       .eq("conversation_id", m.conversation_id).eq("muted", false).neq("user_id", m.sender_id);
     recipients = (members ?? []).map((r) => r.user_id);
     const who = name(m.sender);
     const what = m.body?.trim() || (m.image_path ? "📷 Photo" : m.shared ? "🎬 Shared a reel" : "");
-    const title = m.conv?.kind === "dm" ? who : m.conv?.kind === "everyone" ? "Everyone" : (m.conv?.name || "Group");
+    const title = m.conv?.kind === "dm" ? who : m.conv?.kind === "everyone" ? "Everyone" : m.conv?.kind === "game" ? `🎮 ${m.conv?.name || "Game room"}` : (m.conv?.name || "Group");
     payload = {
       title,
       body: m.conv?.kind === "dm" ? what : `${who}: ${what}`,

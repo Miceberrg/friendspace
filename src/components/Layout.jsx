@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth';
 import { useChats } from '../lib/chats';
 import { APP_NAME } from '../config';
 import Avatar from './Avatar';
-import { CameraIcon, ChatIcon, CreateIcon, HeartIcon, HomeIcon, ReelsIcon, SearchIcon, ShieldIcon } from './Icons';
+import { CameraIcon, ChatIcon, CreateIcon, GamesIcon, HeartIcon, HomeIcon, ReelsIcon, SearchIcon, ShieldIcon } from './Icons';
 import { useSnaps } from '../lib/snaps';
 import { useNotifications } from '../lib/notifications';
 import { useRoom } from '../lib/rooms';
@@ -57,6 +57,7 @@ export default function Layout() {
       icon: <span className="icon-badge"><CameraIcon /><Badge n={snapsNew} /></span>,
       desktopOnly: true,
     },
+    { to: '/games', label: 'Games', icon: <GamesIcon />, desktopOnly: true },
     {
       to: '/notifications',
       label: 'Notifications',
@@ -74,6 +75,9 @@ export default function Layout() {
         <RoomButton className="brand" />
         <NavLink to="/snaps" className="icon-btn topbar-heart topbar-snaps" aria-label={`Snaps${snapsNew ? ` (${snapsNew} new)` : ''}`}>
           <span className="icon-badge"><CameraIcon /><Badge n={snapsNew} /></span>
+        </NavLink>
+        <NavLink to="/games" className="icon-btn topbar-heart topbar-games" aria-label="Games">
+          <GamesIcon />
         </NavLink>
         <NavLink to="/notifications" className="icon-btn topbar-heart" aria-label={`Notifications${notifUnread ? ` (${notifUnread} new)` : ''}`}>
           <span className="icon-badge"><HeartIcon /><Badge n={notifUnread} /></span>
