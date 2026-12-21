@@ -819,13 +819,7 @@ button.list-row:hover { background: var(--surface); }
 .board .sq.cap::after {
   content: ''; position: absolute; inset: 4%; border-radius: 50%; border: .8cqw solid rgba(0, 0, 0, .22); pointer-events: none;
 }
-.cp { width: 88%; height: 88%; pointer-events: none; stroke-width: 1.5; stroke-linejoin: round; filter: drop-shadow(0 .3cqw .4cqw rgba(0, 0, 0, .3)); }
-.cp.cw { fill: #fff; stroke: #222; }
-.cp.cw .cp-eye { fill: #222; stroke: none; }
-.cp.cw .cp-line { fill: none; stroke: #222; }
-.cp.cb { fill: #2a2a2a; stroke: #000; }
-.cp.cb .cp-eye { fill: #ddd; stroke: none; }
-.cp.cb .cp-line { fill: none; stroke: #ddd; }
+.cp { width: 92%; height: 92%; pointer-events: none; filter: drop-shadow(0 .25cqw .3cqw rgba(0, 0, 0, .25)); }
 .coord { position: absolute; font-size: 2.2cqw; font-weight: 700; pointer-events: none; opacity: .75; }
 .coord.rank { top: .4cqw; left: .6cqw; }
 .coord.file { bottom: .2cqw; right: .7cqw; }
