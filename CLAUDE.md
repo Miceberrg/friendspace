@@ -279,3 +279,15 @@ In-app notification screen + push when installed.
   DOWNLOAD: the APK is served from the site at /friendspace.apk (public/friendspace.apk, headers in public/_headers). Android
   browsers see a "Get the Friendspace Android app" banner on Home (InstallBanner.jsx, own 30-day dismiss) and a login-page
   link. After building a new APK, copy it to public/friendspace.apk (and bump versionCode) before pushing.
+- CHAT EXTRAS, STATUSES, EVENTS, MEMORIES, BACKUP (migration 016, applied; functions backup v1, push v8, admin, reels deployed).
+  Owner's rule: pins only by group admins or either person in a DM, NEVER in Everyone (`can_pin`). All writes go through RPCs
+  (react_to_message, create_poll, vote_poll, edit_message, pin_message, set_status, save_event, rsvp_event, delete_event).
+  UI: `src/components/ChatExtras.jsx` (used by ChatRoom), `StatusBar.jsx` (Instagram-Notes style `status_notes`, per room, 60
+  letters, 24 h; reply = DM starting with 💭), `HomeExtras.jsx` (next event + memories), `PushPrompt.jsx` ("Later" = 3 days),
+  pages/Events.jsx. Voice/poll messages keep a readable `body` so inbox + push need no special case. Voice files:
+  chat-media, `messages.audio_path`. Realtime DELETE events can't be filtered, so ChatRoom listens to them unfiltered.
+  `messages` has TWO links to profiles (sender_id, pinned_by): embeds must name `profiles!messages_sender_id_fkey`.
+  Cron: event-reminders (10 min), weekly-backup (Thu 21:40 UTC → function `backup`: gzipped JSON of `_backup_tables()` read
+  back and counted, last 4 kept, files mirrored with `backups/manifest.json`, removed 28 days after deletion). New tables are
+  backed up automatically: add secrets/short-lived ones to the exclusion list in `_backup_tables()`. Backup size counts
+  towards the 9.5 GB reel quota. Tested: 45+ checks as 3 real users + browser UI; real phone mic untested.

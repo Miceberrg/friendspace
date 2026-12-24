@@ -11,6 +11,29 @@ export default function Admin() {
   const [members, setMembers] = useState([]);
   const [msg, setMsg] = useState('');
   const [reelUse, setReelUse] = useState(null);
+  const [push, setPush] = useState(null); // user id -> { devices, app_devices }
+  const [backup, setBackup] = useState(undefined);
+  const [backing, setBacking] = useState(false);
+  const [backupMsg, setBackupMsg] = useState('');
+
+  const loadBackup = () => supabase.rpc('admin_backup_status').then(({ data }) => setBackup(data ?? null));
+  useEffect(() => {
+    supabase.rpc('admin_push_status').then(({ data }) => data && setPush(Object.fromEntries(data.map((r) => [r.user_id, r]))));
+    loadBackup();
+  }, []);
+
+  async function backupNow() {
+    setBacking(true);
+    setBackupMsg('');
+    try {
+      const r = await callFunction('backup', {});
+      setBackupMsg(r.files_left ? `Saved. ${r.files_left} photos are left for the next run: tap again to continue.` : 'Backup saved.');
+    } catch (err) {
+      setBackupMsg(err.message);
+    }
+    loadBackup();
+    setBacking(false);
+  }
 
   useEffect(() => {
     supabase.rpc('admin_reel_storage').then(({ data }) => setReelUse(data?.[0] ?? null));
@@ -97,8 +120,21 @@ export default function Admin() {
         ) : <p className="muted small">…</p>}
       </section>
 
+      <section className="card stack">
+        <h3>Backup</h3>
+        <p className="small">
+          {backup === undefined ? '…' : backup
+            ? `Last backup: ${new Date(backup.at).toLocaleString()} · ${backup.rows} rows and ${backup.files} photos/voice messages · ${(backup.bytes / 1024 ** 2).toFixed(1)} MB`
+            : 'No backup yet.'}
+        </p>
+        <p className="muted small">Runs by itself early every Friday into your private Backblaze storage. The last 4 are kept.</p>
+        <button className="btn" onClick={backupNow} disabled={backing}>{backing ? 'Backing up…' : 'Back up now'}</button>
+        {backupMsg && <p className="muted small">{backupMsg}</p>}
+      </section>
+
       <section className="section">
         <h3>Members ({members.length})</h3>
+        {push && <p className="muted small">{members.filter((m) => push[m.id]?.devices).length} of {members.length} have phone notifications on.</p>}
         {msg && <p className="alert">{msg}</p>}
         <ul className="list">
           {members.map((m) => (
@@ -107,6 +143,8 @@ export default function Admin() {
               <span className="list-text">
                 <strong>{m.display_name || m.username}</strong>
                 <span className="muted small">@{m.username}{m.is_admin && ' · admin'}</span>
+                {push && <span className="muted small">{push[m.id]?.devices
+                  ? `🔔 On${push[m.id].app_devices ? ' (Android app)' : ''}` : '🔕 Notifications off'}</span>}
               </span>
               {m.id !== me.id && (
                 <span className="row-buttons">

@@ -7,6 +7,7 @@ import { fetchFeed } from '../lib/posts';
 import { fetchReels } from '../lib/reels';
 import { GamesIcon, GridIcon, ReelsIcon } from '../components/Icons';
 import GameHistory from '../components/GameHistory';
+import { ProfileStatus } from '../components/StatusBar';
 import GamePoints from '../components/GamePoints';
 import { useActiveStories } from '../lib/stories';
 import { useSignedUrl } from '../lib/storage';
@@ -108,6 +109,7 @@ export default function Profile() {
         </div>
       </section>
 
+      <ProfileStatus userId={person.id} />
       {p.bio && <p className="bio">{p.bio}</p>}
 
       {(details?.birthdate || details?.gender) && (

@@ -83,7 +83,11 @@ Deno.serve(async (req) => {
 
     const { data: sizes } = await db.from("reels").select("size_bytes");
     const usedBytes = (sizes ?? []).reduce((n, r) => n + Number(r.size_bytes), 0);
-    if (usedBytes + body.length > QUOTA_BYTES) {
+    // The weekly backup lives in the same free 10 GB.
+    const { data: bk } = await db.from("app_settings").select("value").eq("key", "backup_status").maybeSingle();
+    let backupBytes = 0;
+    try { backupBytes = Number(JSON.parse(bk?.value ?? "{}").bytes) || 0; } catch { /* none yet */ }
+    if (usedBytes + backupBytes + body.length > QUOTA_BYTES) {
       return reply(507, { error: "Video storage is full. Ask the admin to delete some old reels." });
     }
 

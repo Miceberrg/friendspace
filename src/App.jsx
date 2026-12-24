@@ -32,6 +32,7 @@ const Reels = lazy(() => import('./pages/Reels'));
 const NewReel = lazy(() => import('./pages/NewReel'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Call = lazy(() => import('./pages/Call'));
+const Events = lazy(() => import('./pages/Events'));
 const Rooms = lazy(() => import('./pages/Rooms'));
 const FollowList = lazy(() => import('./pages/FollowList'));
 const Snaps = lazy(() => import('./pages/Snaps'));
@@ -108,6 +109,7 @@ function Member({ profile }) {
           <Route path="u/:username" element={<Profile />} />
           <Route path="u/:username/followers" element={<FollowList which="followers" />} />
           <Route path="u/:username/following" element={<FollowList which="following" />} />
+          <Route path="events" element={<Events />} />
           <Route path="snaps" element={<Snaps />} />
           <Route path="games" element={<Games />} />
           <Route path="games/computer" element={<ComputerGame />} />

@@ -4,7 +4,8 @@ import { useAuth } from '../lib/auth';
 import { useChats } from '../lib/chats';
 import { APP_NAME } from '../config';
 import Avatar from './Avatar';
-import { CameraIcon, ChatIcon, CreateIcon, GamesIcon, HeartIcon, HomeIcon, ReelsIcon, SearchIcon, ShieldIcon } from './Icons';
+import PushPrompt from './PushPrompt';
+import { CalendarIcon, CameraIcon, ChatIcon, CreateIcon, GamesIcon, HeartIcon, HomeIcon, ReelsIcon, SearchIcon, ShieldIcon } from './Icons';
 import { useSnaps } from '../lib/snaps';
 import { useNotifications } from '../lib/notifications';
 import { useRoom } from '../lib/rooms';
@@ -58,6 +59,7 @@ export default function Layout() {
       desktopOnly: true,
     },
     { to: '/games', label: 'Games', icon: <GamesIcon />, desktopOnly: true },
+    { to: '/events', label: 'Events', icon: <CalendarIcon />, desktopOnly: true },
     {
       to: '/notifications',
       label: 'Notifications',
@@ -98,6 +100,7 @@ export default function Layout() {
           <Outlet />
         </Suspense>
       </main>
+      <PushPrompt />
     </div>
   );
 }

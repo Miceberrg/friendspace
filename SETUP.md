@@ -321,3 +321,21 @@ Profiles show "N Game Points" — tap it for each game's points. Finished games 
 
 **How to test:** use two devices (or PC + phone) with two accounts. Challenge with "3 min +2s", play a few moves and check
 the clocks, then check both players' Game Points. Make a tournament with 3+ people and play round 1.
+
+## Chat extras, statuses, events, memories, backup
+Nothing to set up.
+- **Chats:** tap a message for reactions, Reply, Pin, Edit and Delete. Mic button (when the box is empty) = voice message:
+  tap to start, tap send, up to 3 minutes. Bars icon = poll. Magnifier at the top = search this chat.
+- **Pinning:** group admins in groups, either person in a DM, nobody in Everyone.
+- **Statuses:** Chats → "Your status…". Up to 60 letters, gone after 24 hours. Tap a friend's to reply in a DM.
+- **Events:** the calendar strip on Home (or the sidebar on PC). Everyone in the room is told about a new event; people who
+  say Going or Maybe are reminded a day and an hour before.
+- **Memories:** show on Home by themselves when there's a post or reel from 1, 3, 6 months or some years ago today.
+- **Notifications:** a "Turn on notifications" step after login. Admin page → Members shows who has them off.
+- **Backup:** every Friday around 3:40 AM Bangladesh time, into your private Backblaze bucket under `backups/`. Admin page →
+  **Back up now** does it right away. The last 4 database copies are kept; photos deleted in the app stay in the backup about
+  28 days. Passwords, stories, snaps and statuses are not in it. To restore after a disaster, ask Claude: the file
+  `backups/db-<date>.json.gz` has every table, and members get new passwords.
+
+**How to test:** with two accounts, react to a message, send a voice message, make a poll and vote from both, set a status and
+reply to it, create an event and answer it. On the Admin page tap **Back up now** and check the date changes.

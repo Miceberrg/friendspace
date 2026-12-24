@@ -131,6 +131,8 @@ Deno.serve(async (req) => {
       game_invite: [`${who} challenged you to ${n.snippet === "checkers" ? "checkers" : "chess"} ♟`, `/games/${n.game_id}`],
       tournament_match: [`🏆 Your tournament match vs ${who} is ready${n.snippet ? ` (${n.snippet})` : ""}`, `/games/${n.game_id}`],
       game_turn: [`Your move vs ${who} (${n.snippet === "checkers" ? "checkers" : "chess"})`, `/games/${n.game_id}`],
+      event_new: [`📅 ${who} planned an event: ${n.snippet ?? ""}`, "/events"],
+      event_reminder: [`📅 ${n.snippet ?? "An event is coming up"}`, "/events"],
       mention: [`${who} mentioned you${n.conv?.name ? ` in ${n.conv.name}` : ""}: ${n.snippet ?? ""}`,
         n.conversation_id ? `/chats/${n.conversation_id}` : n.post_id ? `/p/${n.post_id}` : `/reels/${n.reel_id}`],
     };
@@ -142,13 +144,13 @@ Deno.serve(async (req) => {
     }
     const [text, url] = texts[n.kind] ?? [`${who} did something`, "/notifications"];
     recipients = [n.user_id];
-    payload = { title: "Friendspace", body: text, url, tag: `n-${n.kind}-${n.post_id ?? n.reel_id ?? n.story_id ?? n.id}` };
+    payload = { title: "Friendspace", body: text, url, tag: `n-${n.kind}-${n.post_id ?? n.reel_id ?? n.story_id ?? n.event_id ?? n.id}` };
   }
 
   // ---------- a chat message ----------
   if (body.message_id) {
     const { data: m } = await db.from("messages")
-      .select("id, conversation_id, sender_id, body, image_path, shared, call, sender:profiles(username, display_name), conv:conversations(kind, name)")
+      .select("id, conversation_id, sender_id, body, image_path, shared, call, sender:profiles!messages_sender_id_fkey(username, display_name), conv:conversations(kind, name)")
       .eq("id", body.message_id).maybeSingle();
     if (!m) return json(200, { skipped: "gone" });
     // Game room chat: only calls buzz phones (people chatting there are already looking at it).

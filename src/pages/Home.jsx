@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { fetchFeed } from '../lib/posts';
 import StoryBar from '../components/StoryBar';
 import InstallBanner from '../components/InstallBanner';
+import HomeExtras from '../components/HomeExtras';
 import PostCard from '../components/PostCard';
 
 // Home = stories on top, everyone's posts below (newest first, loads more as you scroll).
@@ -47,6 +48,7 @@ export default function Home() {
     <div className="page feed">
       <InstallBanner />
       <StoryBar />
+      <HomeExtras />
       <div className="feed-tabs" role="tablist">
         <button role="tab" aria-selected={!following} className={!following ? 'on' : ''} onClick={() => setFeed('everyone')}>Everyone</button>
         <button role="tab" aria-selected={following} className={following ? 'on' : ''} onClick={() => setFeed('following')}>Following</button>

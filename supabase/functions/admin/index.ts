@@ -94,9 +94,9 @@ Deno.serve(async (req) => {
     const convIds = (convs ?? []).map((c) => c.id as string);
     const chatFiles = (convs ?? []).map((c) => c.avatar_path as string);
     for (let i = 0; i < convIds.length; i += 100) {
-      const { data: imgs } = await admin.from("messages").select("image_path")
-        .in("conversation_id", convIds.slice(i, i + 100)).not("image_path", "is", null);
-      chatFiles.push(...(imgs ?? []).map((m) => m.image_path as string));
+      const { data: media } = await admin.from("messages").select("image_path, audio_path")
+        .in("conversation_id", convIds.slice(i, i + 100)).or("image_path.not.is.null,audio_path.not.is.null");
+      chatFiles.push(...(media ?? []).flatMap((m) => [m.image_path, m.audio_path]).filter(Boolean) as string[]);
     }
     await removeFiles(admin, "chat-media", chatFiles);
     const { error } = await admin.from("rooms").delete().eq("id", roomId);
@@ -123,9 +123,9 @@ Deno.serve(async (req) => {
     await deleteB2Videos((reels ?? []).map((r) => r.video_key as string));
     // Chat photos live at "<conversation>/<user>/<file>", so find them via their messages.
     const { data: imgs } = await admin
-      .from("messages").select("image_path").eq("sender_id", userId).not("image_path", "is", null);
+      .from("messages").select("image_path, audio_path").eq("sender_id", userId).or("image_path.not.is.null,audio_path.not.is.null");
     if (imgs?.length) {
-      await admin.storage.from("chat-media").remove(imgs.map((m) => m.image_path as string));
+      await admin.storage.from("chat-media").remove(imgs.flatMap((m) => [m.image_path, m.audio_path]).filter(Boolean) as string[]);
     }
     // Deleting the login also deletes their profile, memberships and messages (ON DELETE CASCADE).
     const { error } = await admin.auth.admin.deleteUser(userId);

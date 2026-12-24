@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { disablePush, enablePush, pushState, useNotifications } from '../lib/notifications';
+import { dontAskPushFor } from '../components/PushPrompt';
 import { useSignedUrl } from '../lib/storage';
 import { timeAgo } from '../lib/format';
 import Avatar from '../components/Avatar';
@@ -55,6 +56,8 @@ function describe(n) {
     case 'game_invite': return [<>{who} challenged you to {n.snippet === 'checkers' ? 'checkers' : 'chess'} ♟</>, `/games/${n.game_id}`];
     case 'tournament_match': return [<>🏆 Your tournament match vs {who} is ready{n.snippet ? ` (${n.snippet})` : ''}</>, `/games/${n.game_id}`];
     case 'game_turn': return [<>Your move vs {who} ({n.snippet === 'checkers' ? 'checkers' : 'chess'})</>, `/games/${n.game_id}`];
+    case 'event_new': return [<>📅 {who} planned an event: <strong>{n.snippet}</strong></>, '/events'];
+    case 'event_reminder': return [<>📅 {n.snippet}</>, '/events'];
     default: return [who, '/'];
   }
 }
@@ -77,7 +80,7 @@ function PushCard() {
     setBusy(true);
     setError('');
     try {
-      if (state === 'on') await disablePush();
+      if (state === 'on') { await disablePush(); dontAskPushFor(60); }
       else await enablePush();
       setState(await pushState());
     } catch (err) {

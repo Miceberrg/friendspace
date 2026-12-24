@@ -108,3 +108,9 @@ export const FlipIcon = () => (
 export const GamesIcon = () => (
   <svg {...base}><path d="M7 8h10a4 4 0 0 1 4 4v3a3 3 0 0 1-5.4 1.8L14 15h-4l-1.6 1.8A3 3 0 0 1 3 15v-3a4 4 0 0 1 4-4z" /><path d="M7.5 11v3M6 12.5h3" /><circle cx="15.5" cy="11.5" r=".6" /><circle cx="17" cy="13.5" r=".6" /></svg>
 );
+export const PollIcon = () => (
+  <svg {...base}><path d="M5 20V11" /><path d="M12 20V4" /><path d="M19 20v-6" /></svg>
+);
+export const CalendarIcon = () => (
+  <svg {...base}><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+);

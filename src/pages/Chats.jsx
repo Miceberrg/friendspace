@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth';
 import { shortTime } from '../lib/format';
 import { ConvAvatar } from '../components/Avatar';
 import { PlusIcon } from '../components/Icons';
+import StatusBar from '../components/StatusBar';
 
 function preview(c, myId) {
   if (!c.last_sender_id) return c.kind === 'everyone' ? 'Say hi to everyone 👋' : 'No messages yet';
@@ -24,6 +25,8 @@ export default function Chats() {
           <Link to="/chats/new-group" className="btn small"><PlusIcon /> Group</Link>
         </div>
       </div>
+
+      <StatusBar />
 
       {conversations === null ? (
         <div className="spinner" />
